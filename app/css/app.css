@@ -108,6 +108,20 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   background: var(--scrim);
 }
 
+/* Vom Home-Bildschirm geöffnet: Die Statusleiste (Uhr, Akku) ist immer weiß und liegt
+   über dem Bild. Ein sanfter dunkler Verlauf nur dahinter hält sie auch hell lesbar. */
+@media (display-mode: standalone) {
+  .backdrop::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: calc(var(--safe-top) + 28px);
+    background: linear-gradient(180deg, rgba(12, 9, 22, 0.45), rgba(12, 9, 22, 0));
+    pointer-events: none;
+  }
+}
+
 .app {
   max-width: 560px;
   margin: 0 auto;
