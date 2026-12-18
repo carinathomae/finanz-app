@@ -33,6 +33,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Neue Version im Service Worker eintragen, damit das iPhone das Update erkennt
+      - name: Version setzen
+        run: |
+          sed -i "s/__VERSION__/${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}/" app/sw.js
+          grep -q "${GITHUB_SHA::7}" app/sw.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app

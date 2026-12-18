@@ -6,6 +6,10 @@ import { renderOverview } from './ui/overview.js';
 import { store } from './app-store.js';
 import { migrateCategory } from './lib/categories.js';
 import { renderFixed, renderReports, renderSettings } from './ui/views.js';
+import { setupUpdates } from './ui/update.js';
+
+// Offline-Betrieb zuerst, unabhängig davon, ob der Rest gleich klappt
+setupUpdates();
 
 const routes = {
   uebersicht: { title: 'Übersicht', render: renderOverview },

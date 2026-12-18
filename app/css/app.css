@@ -714,6 +714,43 @@ select.chip option { color: #1E1A2B; background: #FFFFFF; }
 }
 .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
 
+/* Hinweis auf eine neue Version: bleibt stehen, bis er angetippt wird */
+.update-banner {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  top: calc(var(--safe-top) + 10px);
+  transform: translate(-50%, -12px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 20px 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font: inherit;
+  text-align: left;
+  box-shadow: 0 8px 28px rgba(12, 9, 22, 0.28);
+  opacity: 0;
+  transition: opacity 0.25s, transform 0.25s;
+  cursor: pointer;
+}
+.update-banner.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.update-banner__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--yellow);
+  box-shadow: 0 0 0 4px rgba(255, 206, 8, 0.25);
+}
+.update-banner__text { display: flex; flex-direction: column; line-height: 1.25; }
+.update-banner__text strong { font-size: 15px; }
+.update-banner__text span { font-size: 13px; opacity: 0.75; }
+.update-banner:disabled { cursor: default; }
+
 .visually-hidden {
   position: absolute;
   width: 1px;
