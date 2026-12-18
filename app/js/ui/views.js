@@ -1,0 +1,111 @@
+// Fixkosten, Reports (noch leer) und Einstellungen.
+import { el, emptyState, toast } from './dom.js';
+import { hasCustomBackground, setBackgroundFromFile, resetBackground } from './background.js';
+import { store } from '../app-store.js';
+import { buildExport } from '../lib/aggregate.js';
+import { localDate } from '../lib/entry.js';
+
+const ICONS = {
+  calendar: ['M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M3 10h18M8 3v4M16 3v4'],
+  chart: ['M4 20V10M10 20V4M16 20v-7M22 20H2'],
+};
+
+/** Alle Einträge als JSON-Datei speichern (auf dem iPhone: „In Dateien sichern“). */
+async function exportData() {
+  const data = buildExport(await store.allEntries());
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = el('a', { href: url, download: `finanzen-export-${localDate()}.json` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  toast(`${data.anzahl} ${data.anzahl === 1 ? 'Eintrag' : 'Einträge'} exportiert`);
+}
+
+export function renderFixed(root) {
+  root.append(
+    el('div', { class: 'card' },
+      emptyState({
+        iconPaths: ICONS.calendar,
+        title: 'Fixkosten folgen',
+        text: 'Miete, Versicherungen und Abos erscheinen hier, sobald die Dropbox verbunden ist.',
+      }),
+    ),
+  );
+}
+
+export function renderReports(root) {
+  root.append(
+    el('div', { class: 'card' },
+      emptyState({
+        iconPaths: ICONS.chart,
+        title: 'Noch keine Reports',
+        text: 'Nach dem ersten Abgleich mit deinem Kontoauszug findest du hier eine Karte pro Monat.',
+      }),
+    ),
+  );
+}
+
+export function renderSettings(root) {
+  const row = (label, hint) =>
+    el('li', {}, el('div', { class: 'list__row' }, el('span', {}, label), el('span', { class: 'list__hint' }, hint)));
+  const actionRow = (label, hint, onclick) =>
+    el('li', {}, el('button', { class: 'list__row list__row--action', type: 'button', onclick },
+      el('span', {}, label), el('span', { class: 'list__hint' }, hint)));
+
+  const rerender = () => { root.replaceChildren(); renderSettings(root); };
+
+  const fileInput = el('input', {
+    type: 'file',
+    accept: 'image/*',
+    class: 'visually-hidden',
+    'aria-label': 'Hintergrundbild auswählen',
+    onchange: async (event) => {
+      const [file] = event.target.files;
+      if (!file) return;
+      try {
+        await setBackgroundFromFile(file);
+        toast('Hintergrundbild gespeichert');
+        rerender();
+      } catch (err) {
+        toast(err.message);
+      }
+    },
+  });
+
+  const custom = hasCustomBackground();
+
+  root.append(
+    el('div', { class: 'stack' },
+      el('p', { class: 'section-title' }, 'Darstellung'),
+      el('div', { class: 'card' },
+        fileInput,
+        el('ul', { class: 'list' },
+          actionRow('Hintergrundbild', custom ? 'Eigenes Bild · ändern' : 'Palmen · ändern', () => fileInput.click()),
+          custom && actionRow('Standardbild verwenden', 'zurücksetzen', async () => {
+            await resetBackground();
+            toast('Palmen sind zurück');
+            rerender();
+          }),
+        ),
+      ),
+      el('p', { class: 'section-title' }, 'Budgets'),
+      el('div', { class: 'card' },
+        el('ul', { class: 'list' },
+          row('Tagesbudget', 'aus'),
+          row('Monatsbudget', 'aus'),
+          row('Grenzen pro Kategorie', 'keine'),
+        ),
+      ),
+      el('p', { class: 'section-title' }, 'Allgemein'),
+      el('div', { class: 'card' },
+        el('ul', { class: 'list' },
+          row('Anzeigewährung', 'EUR'),
+          row('Dropbox', 'nicht verbunden'),
+          actionRow('Daten exportieren', 'als Datei sichern', exportData),
+        ),
+      ),
+    ),
+  );
+}

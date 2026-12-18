@@ -1,0 +1,17 @@
+# Erlaubnisliste: Nur App-Code, Tests und Veröffentlichung kommen ins öffentliche Repository.
+# Alles andere (Spezifikation, Aufgaben, Werkzeuge, Daten) bleibt nur lokal.
+/*
+!/app/
+!/tests/
+!/.github/
+!/.gitignore
+!/README.md
+!/package.json
+
+# Nie Daten oder Exporte einchecken
+*.csv
+*.pdf
+finanzen-export-*.json
+.DS_Store
+Thumbs.db
+desktop.ini
