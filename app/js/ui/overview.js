@@ -7,6 +7,8 @@ import { localDate } from '../lib/entry.js';
 import { monthOf, shiftMonth, monthLabel } from '../lib/dates.js';
 import { formatCents } from '../lib/money.js';
 import { summarizeMonth, firstMonth } from '../lib/aggregate.js';
+import { donutChart } from './donut.js';
+import { entryRow } from './list.js';
 
 const PREV = ['M15 5l-7 7 7 7'];
 const NEXT = ['M9 5l7 7-7 7'];
@@ -14,6 +16,7 @@ const COINS = ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M9 9.5c0-1 1.3-1.8 3-1.8
 
 // Gewählter Monat bleibt beim Wechsel zwischen den Tabs erhalten
 let selectedMonth = null;
+let selectedCat = null;
 
 const pct = (anteil) => `${Math.round(anteil * 100)} %`;
 
@@ -24,23 +27,37 @@ function kpi(label, value, sub) {
     sub && el('p', { class: 'kpi__sub' }, sub));
 }
 
-function categoryList(summary) {
-  const max = summary.byCategory[0]?.cent ?? 1;
-  return el('div', { class: 'card' },
+// Kreisdiagramm plus Legende (größte Kategorie oben, mit Betrag und Anteil).
+// Antippen eines Stücks oder einer Zeile hebt die Kategorie hervor und zeigt ihre Buchungen.
+function categoryChart(summary, selected, onSelect) {
+  return el('div', { class: 'card chart-card' },
+    donutChart(summary.byCategory, { selected, onSelect }),
     el('ul', { class: 'list cat-list' }, summary.byCategory.map(({ kategorie, cent, anteil }) => {
       const cat = categoryById(kategorie);
-      return el('li', { class: 'cat-row cat-scope', style: catStyle(cat) },
+      const isSel = kategorie === selected;
+      return el('li', {},
+        el('button', {
+          class: `cat-row cat-scope${selected && !isSel ? ' is-dimmed' : ''}`,
+          type: 'button',
+          style: catStyle(cat),
+          'aria-pressed': String(isSel),
+          'aria-label': `${cat.name}, ${formatCents(cent)}, ${pct(anteil)}${isSel ? ', Buchungen werden angezeigt' : ''}`,
+          onclick: () => onSelect(kategorie),
+        },
         el('span', { class: 'cat-icon' }, icon(cat.icon)),
-        el('span', { class: 'cat-row__body' },
-          el('span', { class: 'cat-row__top' },
-            el('span', { class: 'cat-row__name' }, cat.short),
-            el('span', { class: 'cat-row__amount' }, formatCents(cent))),
-          el('span', { class: 'cat-row__bottom' },
-            el('span', { class: 'cat-row__track', 'aria-hidden': 'true' },
-              el('span', { class: 'cat-row__bar', style: `width: ${Math.max(2, (cent / max) * 100)}%` })),
-            el('span', { class: 'cat-row__pct' }, pct(anteil))),
-        ));
+        el('span', { class: 'cat-row__name' }, cat.short),
+        el('span', { class: 'cat-row__amount' }, formatCents(cent)),
+        el('span', { class: 'cat-row__pct' }, pct(anteil))));
     })));
+}
+
+function categoryEntries(entries, month, kategorie, today) {
+  const list = entries
+    .filter((e) => monthOf(e.datum) === month && categoryById(e.kategorie).id === kategorie)
+    .sort((a, b) => b.datum.localeCompare(a.datum) || (b.erstellt ?? '').localeCompare(a.erstellt ?? ''));
+  return el('div', { class: 'stack' },
+    el('p', { class: 'section-title' }, `Buchungen · ${categoryById(kategorie).short}`),
+    el('div', { class: 'card day' }, el('ul', { class: 'list entries' }, list.map((e) => entryRow(e, today)))));
 }
 
 export async function renderOverview(root) {
@@ -57,9 +74,18 @@ export async function renderOverview(root) {
     const next = shiftMonth(month, n);
     if (next > current || next < earliest) return;
     selectedMonth = next;
+    selectedCat = null;
+    rerender();
+  };
+  const rerender = () => {
     root.replaceChildren();
     renderOverview(root);
   };
+  const select = (id) => {
+    selectedCat = selectedCat === id ? null : id;
+    rerender();
+  };
+  if (selectedCat && !s.byCategory.some((c) => c.kategorie === selectedCat)) selectedCat = null;
 
   const canPrev = month > earliest;
   const canNext = month < current;
@@ -94,7 +120,10 @@ export async function renderOverview(root) {
         ? 'Tippe auf das Plus unten, um deine erste Ausgabe einzutragen.'
         : 'Für diesen Monat ist nichts eingetragen.',
     }))
-    : el('div', { class: 'stack' }, el('p', { class: 'section-title' }, 'Nach Kategorie'), categoryList(s));
+    : el('div', { class: 'stack' },
+      el('p', { class: 'section-title' }, 'Nach Kategorie'),
+      categoryChart(s, selectedCat, select),
+      selectedCat && categoryEntries(entries, month, selectedCat, today));
 
   const stack = el('div', { class: 'stack' }, nav, kpis, body);
 

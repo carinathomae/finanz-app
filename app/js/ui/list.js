@@ -13,9 +13,11 @@ const STATUS_TEXT = {
   abgeglichen: 'abgeglichen',
 };
 
-function entryRow(entry) {
+/** Eine Buchungszeile. Mit `today` steht das Datum vorne in der zweiten Zeile (für gefilterte Listen). */
+export function entryRow(entry, today = null) {
   const cat = categoryById(entry.kategorie);
   const status = STATUS_TEXT[entry.status];
+  const when = today ? dayLabel(entry.datum, today) : null;
   return el('li', {},
     el('button', {
       class: 'entry cat-scope', type: 'button', style: catStyle(cat),
@@ -24,9 +26,9 @@ function entryRow(entry) {
     },
       el('span', { class: 'cat-icon' }, icon(cat.icon)),
       el('span', { class: 'entry__text' },
-        el('span', { class: 'entry__title' }, entry.notiz || cat.name),
+        el('span', { class: 'entry__title' }, entry.notiz || cat.short),
         el('span', { class: 'entry__meta' },
-          [entry.notiz ? cat.short : null, KONTEN[entry.konto], status].filter(Boolean).join(' · ')),
+          [when, !when && entry.notiz ? cat.short : null, KONTEN[entry.konto], status].filter(Boolean).join(' · ')),
       ),
       el('span', { class: 'entry__amount' }, formatCents(entry.betragCent, entry.waehrung)),
     ));
@@ -59,7 +61,7 @@ export async function renderEntries(root) {
         el('h2', { class: 'day__head' },
           el('span', {}, dayLabel(datum, today)),
           el('span', { class: 'day__sum' }, formatCents(sum))),
-        el('ul', { class: 'list entries' }, list.map(entryRow)),
+        el('ul', { class: 'list entries' }, list.map((e) => entryRow(e))),
       );
     })));
 }
