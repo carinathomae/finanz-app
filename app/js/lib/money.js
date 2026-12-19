@@ -41,7 +41,7 @@ export function parseAmount(input) {
 const formatters = new Map();
 
 /** Währungen, die im Alltag ohne Nachkommastellen gezeigt werden (z. B. 50.000 IDR). */
-export const ZERO_DECIMALS = new Set(['JPY', 'KRW', 'ISK', 'IDR', 'HUF']);
+export const ZERO_DECIMALS = new Set(['JPY', 'KRW', 'ISK', 'IDR', 'HUF', 'VND']);
 
 /** Formatiert Cent als Betrag, z. B. 123456 → „1.234,56 €“. */
 export function formatCents(cents, currency = 'EUR') {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { API, CURRENCIES, fetchRate, resolveRate, refreshPending, toEurCents, fromEurCents } from '../app/js/lib/fx.js';
+import { API, API_EXTRA, CURRENCIES, fetchRate, resolveRate, refreshPending, toEurCents, fromEurCents } from '../app/js/lib/fx.js';
 import { createEntry } from '../app/js/lib/entry.js';
 import { formatCents } from '../app/js/lib/money.js';
 
@@ -123,4 +123,48 @@ test('Anzeige: Yen und Rupiah ohne Nachkommastellen, Baht mit', () => {
   assert.equal(formatCents(500000, 'IDR').replace(/\s/g, ' '), '5.000 IDR');
   assert.match(formatCents(45050, 'THB'), /^450,50\s/);
   assert.equal(formatCents(1234, 'EUR').replace(/\s/g, ' '), '12,34 €');
+});
+
+/** Nachgestellte zweite Quelle (currency-api): ein Tag fehlt noch, „latest“ gibt es immer. */
+function fakeExtra(rates = { lkr: 0.003, vnd: 0.00004 }, { missing = [] } = {}) {
+  const calls = [];
+  const fetchFn = async (url) => {
+    calls.push(url);
+    const [, day, code] = /@([^/]+)\/v1\/currencies\/([a-z]+)\.json$/.exec(url);
+    if (missing.includes(day) || !(code in rates)) return { ok: false, status: 404, json: async () => ({}) };
+    return { ok: true, json: async () => ({ date: day === 'latest' ? '2026-12-18' : day, [code]: { eur: rates[code], usd: 1 } }) };
+  };
+  return { fetchFn, calls };
+}
+
+test('Sri Lanka, Vietnam, Indonesien, China und Japan sind wählbar', () => {
+  const codes = CURRENCIES.map((c) => c.code);
+  for (const c of ['LKR', 'VND', 'IDR', 'CNY', 'JPY']) assert.ok(codes.includes(c), c);
+});
+
+test('LKR kommt aus der zweiten Quelle, mit Tag und nur der Währung', async () => {
+  const api = fakeExtra();
+  const r = await fetchRate('LKR', '2026-12-10', { fetchFn: api.fetchFn, today: TODAY });
+  assert.deepEqual(r, { kurs: 0.003, kursDatum: '2026-12-10' });
+  assert.deepEqual(api.calls, [`${API_EXTRA}@2026-12-10/v1/currencies/lkr.json`]);
+});
+
+test('VND: fehlt der heutige Kurs noch, gilt der neueste', async () => {
+  const api = fakeExtra(undefined, { missing: [TODAY] });
+  const r = await fetchRate('VND', TODAY, { fetchFn: api.fetchFn, today: TODAY });
+  assert.equal(r.kurs, 0.00004);
+  assert.equal(r.kursDatum, '2026-12-18');
+  assert.match(api.calls[1], /@latest\//);
+});
+
+test('VND: ein alter fehlender Tag nimmt nicht still den heutigen Kurs', async () => {
+  const api = fakeExtra(undefined, { missing: ['2026-11-01'] });
+  await assert.rejects(fetchRate('VND', '2026-11-01', { fetchFn: api.fetchFn, today: TODAY }));
+});
+
+test('Dong ohne Nachkommastellen, Notfall-Kurs offline vorhanden', async () => {
+  assert.equal(formatCents(15000000, 'VND').replace(/\s/g, ' '), '150.000 ₫');
+  const r = await resolveRate('LKR', TODAY, { fetchFn: offline, today: TODAY });
+  assert.equal(r.vorlaeufig, true);
+  assert.ok(r.kurs > 0.001 && r.kurs < 0.01);
 });

@@ -66,7 +66,12 @@ export async function openEntrySheet(entry = null) {
   const currencyCode = el('span', { class: 'sheet__currency-code' });
   const currencySelect = el('select', {
     class: 'sheet__currency-select', 'aria-label': 'Währung',
-    onchange: (ev) => { state.waehrung = ev.target.value; loadRate(); },
+    onchange: (ev) => {
+      state.waehrung = ev.target.value;
+      // Bei neuen Ausgaben gilt die Wahl ab sofort für alle weiteren, auch ohne Speichern
+      if (!editing) store.setSetting('letzteWaehrung', state.waehrung);
+      loadRate();
+    },
   }, CURRENCIES.map((c) => el('option', { value: c.code, selected: c.code === state.waehrung }, `${c.code} · ${c.name}`)));
   const currencyPicker = el('span', { class: 'sheet__currency' }, currencyCode, icon(CHEVRON_ICON), currencySelect);
   const fxLine = el('p', { class: 'sheet__fx', 'aria-live': 'polite' });
