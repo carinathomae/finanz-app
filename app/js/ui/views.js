@@ -1,4 +1,4 @@
-// Fixkosten, Reports (noch leer) und Einstellungen.
+// Reports (noch leer) und Einstellungen. Fixkosten stehen in fixed.js.
 import { el, emptyState, toast } from './dom.js';
 import { hasCustomBackground, setBackgroundFromFile, resetBackground } from './background.js';
 import { store } from '../app-store.js';
@@ -10,7 +10,6 @@ import { CURRENCIES } from '../lib/fx.js';
 import { DISPLAY_KEY, refreshDisplayRate } from './fx-sync.js';
 
 const ICONS = {
-  calendar: ['M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M3 10h18M8 3v4M16 3v4'],
   chart: ['M4 20V10M10 20V4M16 20v-7M22 20H2'],
 };
 
@@ -25,18 +24,6 @@ async function exportData() {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
   toast(`${data.anzahl} ${data.anzahl === 1 ? 'Eintrag' : 'Einträge'} exportiert`);
-}
-
-export function renderFixed(root) {
-  root.append(
-    el('div', { class: 'card' },
-      emptyState({
-        iconPaths: ICONS.calendar,
-        title: 'Fixkosten folgen',
-        text: 'Miete, Versicherungen und Abos erscheinen hier, sobald die Dropbox verbunden ist.',
-      }),
-    ),
-  );
 }
 
 export function renderReports(root) {

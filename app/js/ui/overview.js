@@ -14,6 +14,7 @@ import { BUDGET_KEY } from './budget-settings.js';
 import { meter, restLine, hintBar, dayChart } from './budget-view.js';
 import { donutChart } from './donut.js';
 import { entryRow } from './list.js';
+import { fixedCard } from './fixed.js';
 
 const PREV = ['M15 5l-7 7 7 7'];
 const NEXT = ['M9 5l7 7-7 7'];
@@ -155,7 +156,9 @@ export async function renderOverview(root) {
       categoryChart(s, selectedCat, select),
       selectedCat && categoryEntries(entries, month, selectedCat, today));
 
-  const stack = el('div', { class: 'stack' }, nav, kpis, hints, days, body);
+  // Fixkosten nur als Verweis mit Monatssumme, nie in den Zahlen oben (nur im laufenden Monat)
+  const fixed = s.isCurrent ? await fixedCard() : null;
+  const stack = el('div', { class: 'stack' }, nav, kpis, hints, days, body, fixed);
 
   // Wischen nach links/rechts blättert ebenfalls (auf dem iPhone)
   let start = null;

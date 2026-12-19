@@ -1014,3 +1014,52 @@ select.chip option { color: #1E1A2B; background: #FFFFFF; }
 .budget-limit__name { flex: 1; min-width: 0; font-size: 15px; }
 .budget-limit .budget-field { max-width: 7em; min-height: 40px; }
 .budget-note { margin: 0 6px; font-size: 13px; color: var(--text); text-shadow: var(--title-shadow); }
+/* Fixkosten-Seite */
+.fix-row { border-bottom: 1px solid var(--line); }
+.list > .fix-row:last-child { border-bottom: 0; }
+.fix-row__main { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 6px 4px; }
+.fix-row__text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.fix-row__name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fix-row__meta { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.fix-row__amount { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fix-change { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding: 0 4px 12px; font-size: 14px; }
+.fix-change__text { flex: 1; min-width: 0; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.fix-change__text s { text-decoration-thickness: 1.5px; }
+.fix-change__text b { color: var(--text); font-weight: 600; }
+.fix-change__ok {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  font-size: 15px;
+}
+.fix-change__ok:active { transform: scale(0.97); }
+.fix-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 55%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.fix-sum__note { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); line-height: 1.45; }
+
+/* Verweis auf der Übersicht */
+.fix-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  color: inherit;
+  text-decoration: none;
+}
+.fix-link__label { flex: 1; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.fix-link__value { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fix-link__chev { display: grid; color: var(--text-2); }
+.fix-link__chev svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
