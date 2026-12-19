@@ -10,7 +10,7 @@
   --text: #1E1A2B;
   --text-2: #4F4964;
   --line: rgba(30, 26, 43, 0.10);
-  --accent: var(--purple);
+  --accent: #47389F; /* etwas dunkler als das Marken-Lila, damit Text auf Glas lesbar bleibt */
   --accent-soft: rgba(87, 70, 181, 0.14);
   --danger: #C42D41;
   --ok: #217A52;
@@ -55,9 +55,9 @@
   color-scheme: dark; /* Systemelemente wie Auswahllisten und Datumsfeld werden dunkel */
   --bg: #15121F;
   --text: #F6F3FC;
-  --text-2: #CFC8E3;
+  --text-2: #DCD6EE;
   --line: rgba(246, 243, 252, 0.12);
-  --accent: var(--lavender);
+  --accent: #C9BDF5; /* helleres Lavendel: lesbar auf dunklem Glas */
   --accent-soft: rgba(178, 161, 231, 0.20);
   --danger: #FF7A8B;
   --ok: #6BE0A8;
@@ -92,6 +92,7 @@ body {
   font: 16px/1.4 var(--font);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation; /* kein Doppeltipp-Zoom */
   overscroll-behavior-y: none;
 }
 
@@ -231,6 +232,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 
 .stack { display: grid; gap: var(--gap); }
+.stack > * { min-width: 0; } /* lange Inhalte (z. B. Währungsliste) dürfen die Seite nicht verbreitern */
 
 .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
@@ -341,13 +343,19 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .empty__text { margin: 0; font-size: 15px; max-width: 30ch; }
 
 .section-title {
-  margin: 8px 6px 0;
+  justify-self: start;
+  width: fit-content;
+  margin: 8px 0 0;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   font-size: 13px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--text);
-  text-shadow: var(--title-shadow);
 }
 
 .list { list-style: none; margin: 0; padding: 0; }
@@ -372,7 +380,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   border: 0;
   background: none;
   color: var(--accent);
-  font: 600 14px var(--font);
+  min-height: 44px;
+  font: 600 16px var(--font); /* unter 16px zoomt iOS beim Antippen */
   text-align: right;
   text-align-last: right;
   appearance: none;
@@ -575,6 +584,11 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   color: var(--text-2);
 }
 .sheet__close svg { width: 18px; height: 18px; }
+/* Unsichtbar vergrößerte Tippflächen: sehen kompakt aus, treffen sich aber mit 44 px */
+.sheet__close, .sheet__more { position: relative; }
+.sheet__close::after { content: ""; position: absolute; inset: -4px; }
+.sheet__more::after { content: ""; position: absolute; inset: -4px 0; }
+.segmented__opt::before { content: ""; position: absolute; inset: -5px 0; }
 .sheet__head-actions { display: flex; align-items: center; gap: 8px; }
 
 /* „Mehr“ oben rechts: öffnet alle Kategorien, zeigt eine ausgeblendete gewählte Kategorie an */
@@ -631,8 +645,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .sheet__currency:has(select:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sheet__currency-select {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  inset: -8px -4px; /* Tippfläche größer als die Pille */
+  width: calc(100% + 8px);
   opacity: 0;
   font-size: 16px; /* verhindert Zoom auf iOS */
   cursor: pointer;
@@ -660,7 +674,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   gap: 3px;
   padding: 6px 0;
   border-radius: 16px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: -0.01em;
   color: var(--text-2);
@@ -776,13 +790,13 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 .sheet__details { display: flex; gap: 8px; }
 .chip, .field {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 14px;
   border: 0;
   border-radius: 999px;
   background: var(--key-bg);
   color: var(--text);
-  font: 500 15px var(--font);
+  font: 500 16px var(--font); /* unter 16px zoomt iOS beim Antippen */
   appearance: none;
   -webkit-appearance: none;
 }
@@ -824,8 +838,7 @@ select.chip option { color: #1E1A2B; background: #FFFFFF; }
   .cat-tile { padding: 4px 0; }
   .cat-tile .cat-icon { width: 32px; height: 32px; }
   .cat-tile .cat-icon svg { width: 18px; height: 18px; }
-  .chip, .field { min-height: 36px; }
-  .keypad__key { height: 42px; font-size: 22px; }
+  .keypad__key { height: 44px; font-size: 22px; }
   .sheet__actions .btn { min-height: 46px; }
 }
 .btn {
@@ -913,7 +926,7 @@ select.chip option { color: #1E1A2B; background: #FFFFFF; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
 /* ============ Budgets ============ */
@@ -1012,8 +1025,18 @@ select.chip option { color: #1E1A2B; background: #FFFFFF; }
 .budget-limit .cat-icon { width: 32px; height: 32px; }
 .budget-limit .cat-icon svg { width: 18px; height: 18px; }
 .budget-limit__name { flex: 1; min-width: 0; font-size: 15px; }
-.budget-limit .budget-field { max-width: 7em; min-height: 40px; }
-.budget-note { margin: 0 6px; font-size: 13px; color: var(--text); text-shadow: var(--title-shadow); }
+.budget-limit .budget-field { max-width: 7em; min-height: 44px; }
+.budget-note {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+}
 /* Fixkosten-Seite */
 .fix-row { border-bottom: 1px solid var(--line); }
 .list > .fix-row:last-child { border-bottom: 0; }

@@ -229,7 +229,7 @@ export async function openEntrySheet(entry = null) {
     onchange: (ev) => { state.konto = ev.target.value; },
   }, Object.entries(KONTEN).map(([id, name]) => el('option', { value: id, selected: id === state.konto }, name)));
   const notizInput = el('input', {
-    class: 'field', type: 'text', placeholder: 'Notiz, z. B. Rewe', value: state.notiz,
+    class: 'field', type: 'text', 'aria-label': 'Notiz', placeholder: 'Notiz, z. B. Rewe', value: state.notiz,
     autocomplete: 'off', enterkeyhint: 'done', maxlength: '120',
     oninput: (ev) => { state.notiz = ev.target.value; applySuggestion(); },
   });

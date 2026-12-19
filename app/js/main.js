@@ -15,6 +15,14 @@ import { setupFxSync } from './ui/fx-sync.js';
 setupUpdates();
 setupTheme();
 
+// Kein Zoomen mit zwei Fingern: iOS ignoriert user-scalable=no, deshalb die Gesten selbst abfangen
+for (const type of ['gesturestart', 'gesturechange']) {
+  document.addEventListener(type, (ev) => ev.preventDefault(), { passive: false });
+}
+document.addEventListener('touchmove', (ev) => {
+  if (ev.touches.length > 1) ev.preventDefault();
+}, { passive: false });
+
 const routes = {
   uebersicht: { title: 'Übersicht', render: renderOverview },
   buchungen: { title: 'Buchungen', render: renderEntries },
