@@ -18,6 +18,10 @@
   --sheet-bg: rgba(251, 247, 238, 0.80);
   --key-bg: rgba(255, 255, 255, 0.55);
   --key-bg-active: rgba(255, 255, 255, 0.95);
+  /* Status (nur für Budgets, immer mit Symbol oder Text) */
+  --good: #23904A;
+  --warn: #B87200;
+  --bad: #D23B3B;
 
   /* Glas (hell) */
   --glass: rgba(255, 255, 255, 0.50);
@@ -59,6 +63,9 @@
     --sheet-bg: rgba(24, 19, 38, 0.82);
     --key-bg: rgba(255, 255, 255, 0.08);
     --key-bg-active: rgba(255, 255, 255, 0.22);
+    --good: #4CC672;
+    --warn: #F2B33D;
+    --bad: #FF6B6B;
 
     --glass: rgba(24, 19, 38, 0.46);
     --glass-strong: rgba(24, 19, 38, 0.58);
@@ -771,3 +778,102 @@ select.chip option { color: #1E1A2B; background: #FFFFFF; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* ============ Budgets ============ */
+.kpi__sub.is-over { color: var(--bad); font-weight: 600; }
+
+.meter {
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.meter__fill { display: block; height: 100%; border-radius: inherit; background: var(--good); }
+.meter.is-over .meter__fill { background: var(--bad); }
+
+.hints { padding-top: 6px; padding-bottom: 6px; }
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-size: 15px;
+  border-bottom: 1px solid var(--line);
+}
+.hints .list > li:last-child { border-bottom: 0; }
+.hint__icon { flex: none; display: grid; }
+.hint__icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hint--warn .hint__icon { color: var(--warn); }
+.hint--bad .hint__icon { color: var(--bad); }
+
+/* Monatsleiste: eine Säule pro Tag, gestrichelte Linie = Tagesbudget */
+.days__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.days__legend { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.days__key--line { width: 16px; border-top: 2px dashed var(--text-2); }
+.days__bars {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 64px;
+  cursor: pointer;
+}
+.days__line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--line);
+  border-top: 2px dashed var(--text-2);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.days__bar {
+  flex: 1;
+  height: max(var(--h), 3px);
+  border-radius: 3px 3px 1px 1px;
+  background: var(--good);
+}
+.days__bar.is-rot { background: var(--bad); }
+.days__bar.is-heute { background: var(--accent); }
+.days__bar.is-zukunft { background: var(--line); height: 3px; }
+.days__bar.is-picked { outline: 2px solid var(--text); outline-offset: 1px; }
+.days__axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--text-2); }
+.days__caption { margin: 8px 0 0; font-size: 14px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+/* Einstellungen > Budgets */
+.budget-item__head { cursor: pointer; }
+.budget-item__amount {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.budget-field { max-width: 9.5em; min-height: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+.budget-item__unit { font-size: 15px; color: var(--text-2); }
+.budget-limits__toggle .list__hint { display: flex; align-items: center; gap: 4px; }
+.budget-limits__toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform 0.2s; }
+.budget-limits__toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.budget-limits { border-top: 1px solid var(--line); }
+.budget-limit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  border-bottom: 1px solid var(--line);
+}
+.budget-limits > li:last-child { border-bottom: 0; }
+.budget-limit .cat-icon { width: 32px; height: 32px; }
+.budget-limit .cat-icon svg { width: 18px; height: 18px; }
+.budget-limit__name { flex: 1; min-width: 0; font-size: 15px; }
+.budget-limit .budget-field { max-width: 7em; min-height: 40px; }
+.budget-note { margin: 0 6px; font-size: 13px; color: var(--text); text-shadow: var(--title-shadow); }

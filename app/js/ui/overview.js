@@ -6,7 +6,10 @@ import { categoryById, catStyle } from '../lib/categories.js';
 import { localDate } from '../lib/entry.js';
 import { monthOf, shiftMonth, monthLabel } from '../lib/dates.js';
 import { formatCents } from '../lib/money.js';
-import { summarizeMonth, firstMonth } from '../lib/aggregate.js';
+import { firstMonth } from '../lib/aggregate.js';
+import { evaluateBudgets, normalizeBudgets } from '../lib/budget.js';
+import { BUDGET_KEY } from './budget-settings.js';
+import { meter, restLine, hintBar, dayChart } from './budget-view.js';
 import { donutChart } from './donut.js';
 import { entryRow } from './list.js';
 
@@ -20,11 +23,12 @@ let selectedCat = null;
 
 const pct = (anteil) => `${Math.round(anteil * 100)} %`;
 
-function kpi(label, value, sub) {
-  return el('div', { class: 'card' },
+// Kachel mit Zahl. Weitere Zeilen (Text oder fertige Elemente) darunter.
+function kpi(label, value, ...extras) {
+  return el('div', { class: 'card kpi' },
     el('p', { class: 'kpi__label' }, label),
     el('p', { class: 'kpi__value' }, value),
-    sub && el('p', { class: 'kpi__sub' }, sub));
+    extras.map((x) => (typeof x === 'string' ? el('p', { class: 'kpi__sub' }, x) : x)));
 }
 
 // Kreisdiagramm plus Legende (größte Kategorie oben, mit Betrag und Anteil).
@@ -68,7 +72,11 @@ export async function renderOverview(root) {
 
   if (!selectedMonth || selectedMonth > current || selectedMonth < earliest) selectedMonth = current;
   const month = selectedMonth;
-  const s = summarizeMonth(entries, month, today);
+  // Ohne eingeschaltetes Budget sind r.tag, r.monat und r.tage leer: dann nur Summen
+  const rawBudgets = await store.getSetting(BUDGET_KEY, {});
+  const budgets = normalizeBudgets(rawBudgets);
+  const r = evaluateBudgets(entries, month, today, rawBudgets);
+  const s = r.summary;
 
   const go = (n) => {
     const next = shiftMonth(month, n);
@@ -104,13 +112,26 @@ export async function renderOverview(root) {
   );
 
   const average = s.days ? `Ø ${formatCents(s.average)} pro Tag` : null;
+  const monthBudgetLines = r.monat && [
+    restLine(r.monat),
+    meter(r.monat.spent, r.monat.budget, 'Monatsbudget verbraucht'),
+  ];
   const kpis = s.isCurrent
     ? el('div', { class: 'kpis' },
-      kpi('Heute ausgegeben', formatCents(s.today)),
-      kpi('Diesen Monat', formatCents(s.total), average))
+      kpi('Heute ausgegeben', formatCents(s.today),
+        r.tag && restLine(r.tag),
+        r.tag && meter(r.tag.spent, r.tag.budget, 'Tagesbudget verbraucht')),
+      kpi('Diesen Monat', formatCents(s.total),
+        ...(monthBudgetLines ?? [average]),
+        r.monat && `Tag ${r.monat.tag} von ${r.monat.tage}, ${Math.floor(r.monat.anteil * 100)} % ausgegeben`))
     : el('div', { class: 'kpis' },
-      kpi(`Im ${name}`, formatCents(s.total), `${s.count} ${s.count === 1 ? 'Ausgabe' : 'Ausgaben'}`),
+      kpi(`Im ${name}`, formatCents(s.total),
+        ...(monthBudgetLines ?? [`${s.count} ${s.count === 1 ? 'Ausgabe' : 'Ausgaben'}`])),
       kpi('Pro Tag', formatCents(s.average), 'im Schnitt'));
+
+  // Hinweise nur für den laufenden Monat, Monatsleiste für jeden Monat mit Tagesbudget
+  const hints = s.isCurrent ? hintBar(r.hinweise) : null;
+  const days = r.tage && dayChart(r.tage, budgets.tag, today);
 
   const body = s.count === 0
     ? el('div', { class: 'card' }, emptyState({
@@ -125,7 +146,7 @@ export async function renderOverview(root) {
       categoryChart(s, selectedCat, select),
       selectedCat && categoryEntries(entries, month, selectedCat, today));
 
-  const stack = el('div', { class: 'stack' }, nav, kpis, body);
+  const stack = el('div', { class: 'stack' }, nav, kpis, hints, days, body);
 
   // Wischen nach links/rechts blättert ebenfalls (auf dem iPhone)
   let start = null;

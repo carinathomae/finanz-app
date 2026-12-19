@@ -4,6 +4,7 @@ import { hasCustomBackground, setBackgroundFromFile, resetBackground } from './b
 import { store } from '../app-store.js';
 import { buildExport } from '../lib/aggregate.js';
 import { localDate } from '../lib/entry.js';
+import { budgetCard } from './budget-settings.js';
 
 const ICONS = {
   calendar: ['M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M3 10h18M8 3v4M16 3v4'],
@@ -76,6 +77,15 @@ export function renderSettings(root) {
 
   const custom = hasCustomBackground();
 
+  // Budgets kommen aus dem Speicher und werden nachgereicht; Änderungen zeichnen nur diesen Teil neu
+  const budgetSlot = el('div', {});
+  const fillBudgets = async () => {
+    const scrollY = window.scrollY;
+    budgetSlot.replaceChildren(await budgetCard(fillBudgets));
+    window.scrollTo(0, scrollY);
+  };
+  fillBudgets();
+
   root.append(
     el('div', { class: 'stack' },
       el('p', { class: 'section-title' }, 'Darstellung'),
@@ -91,13 +101,7 @@ export function renderSettings(root) {
         ),
       ),
       el('p', { class: 'section-title' }, 'Budgets'),
-      el('div', { class: 'card' },
-        el('ul', { class: 'list' },
-          row('Tagesbudget', 'aus'),
-          row('Monatsbudget', 'aus'),
-          row('Grenzen pro Kategorie', 'keine'),
-        ),
-      ),
+      budgetSlot,
       el('p', { class: 'section-title' }, 'Allgemein'),
       el('div', { class: 'card' },
         el('ul', { class: 'list' },
