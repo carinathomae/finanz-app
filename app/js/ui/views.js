@@ -5,6 +5,7 @@ import { store } from '../app-store.js';
 import { buildExport } from '../lib/aggregate.js';
 import { localDate } from '../lib/entry.js';
 import { budgetCard } from './budget-settings.js';
+import { THEMES, getTheme, setTheme } from './theme.js';
 
 const ICONS = {
   calendar: ['M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M3 10h18M8 3v4M16 3v4'],
@@ -77,6 +78,23 @@ export function renderSettings(root) {
 
   const custom = hasCustomBackground();
 
+  // Aussehen: drei Knöpfe nebeneinander, wirkt sofort
+  const current = getTheme();
+  const themeRow = el('li', {},
+    el('div', { class: 'list__row' },
+      el('span', { id: 'aussehen-label' }, 'Aussehen'),
+      el('div', { class: 'segmented', role: 'radiogroup', 'aria-labelledby': 'aussehen-label' },
+        THEMES.map((t) => el('label', { class: 'segmented__opt' },
+          el('input', {
+            class: 'visually-hidden', type: 'radio', name: 'aussehen', value: t.id,
+            'aria-label': t.name, checked: t.id === current,
+            onchange: () => setTheme(t.id),
+          }),
+          el('span', { 'aria-hidden': 'true' }, t.label))),
+      ),
+    ),
+  );
+
   // Budgets kommen aus dem Speicher und werden nachgereicht; Änderungen zeichnen nur diesen Teil neu
   const budgetSlot = el('div', {});
   const fillBudgets = async () => {
@@ -92,6 +110,7 @@ export function renderSettings(root) {
       el('div', { class: 'card' },
         fileInput,
         el('ul', { class: 'list' },
+          themeRow,
           actionRow('Hintergrundbild', custom ? 'Eigenes Bild · ändern' : 'Palmen · ändern', () => fileInput.click()),
           custom && actionRow('Standardbild verwenden', 'zurücksetzen', async () => {
             await resetBackground();

@@ -16,6 +16,8 @@
   --ok: #217A52;
   --on-accent: #FFFFFF;
   --sheet-bg: rgba(251, 247, 238, 0.80);
+  --panel-bg: #F8F4EB;
+  --seg-on: rgba(255, 255, 255, 0.92);
   --key-bg: rgba(255, 255, 255, 0.55);
   --key-bg-active: rgba(255, 255, 255, 0.95);
   /* Status (nur für Budgets, immer mit Symbol oder Text) */
@@ -48,34 +50,35 @@
 
 :root { color-scheme: light; }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark; /* Systemelemente wie Auswahllisten und Datumsfeld werden dunkel */
-    --bg: #15121F;
-    --text: #F6F3FC;
-    --text-2: #CFC8E3;
-    --line: rgba(246, 243, 252, 0.12);
-    --accent: var(--lavender);
-    --accent-soft: rgba(178, 161, 231, 0.20);
-    --danger: #FF7A8B;
-    --ok: #6BE0A8;
-    --on-accent: #15121F;
-    --sheet-bg: rgba(24, 19, 38, 0.82);
-    --key-bg: rgba(255, 255, 255, 0.08);
-    --key-bg-active: rgba(255, 255, 255, 0.22);
-    --good: #4CC672;
-    --warn: #F2B33D;
-    --bad: #FF6B6B;
+/* Dunkel: data-theme setzt index.html bzw. js/ui/theme.js (Automatisch, Hell oder Dunkel) */
+:root[data-theme="dark"] {
+  color-scheme: dark; /* Systemelemente wie Auswahllisten und Datumsfeld werden dunkel */
+  --bg: #15121F;
+  --text: #F6F3FC;
+  --text-2: #CFC8E3;
+  --line: rgba(246, 243, 252, 0.12);
+  --accent: var(--lavender);
+  --accent-soft: rgba(178, 161, 231, 0.20);
+  --danger: #FF7A8B;
+  --ok: #6BE0A8;
+  --on-accent: #15121F;
+  --sheet-bg: rgba(24, 19, 38, 0.82);
+  --panel-bg: #1E192F;
+  --seg-on: rgba(255, 255, 255, 0.20);
+  --key-bg: rgba(255, 255, 255, 0.08);
+  --key-bg-active: rgba(255, 255, 255, 0.22);
+  --good: #4CC672;
+  --warn: #F2B33D;
+  --bad: #FF6B6B;
 
-    --glass: rgba(24, 19, 38, 0.46);
-    --glass-strong: rgba(24, 19, 38, 0.58);
-    --glass-edge-1: rgba(255, 255, 255, 0.40);
-    --glass-edge-2: rgba(255, 255, 255, 0.04);
-    --glass-sheen: rgba(255, 255, 255, 0.10);
-    --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.25);
-    --scrim: linear-gradient(180deg, rgba(12, 9, 22, 0.55) 0%, rgba(12, 9, 22, 0.40) 50%, rgba(12, 9, 22, 0.60) 100%);
-    --title-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
-  }
+  --glass: rgba(24, 19, 38, 0.46);
+  --glass-strong: rgba(24, 19, 38, 0.58);
+  --glass-edge-1: rgba(255, 255, 255, 0.40);
+  --glass-edge-2: rgba(255, 255, 255, 0.04);
+  --glass-sheen: rgba(255, 255, 255, 0.10);
+  --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.25);
+  --scrim: linear-gradient(180deg, rgba(12, 9, 22, 0.55) 0%, rgba(12, 9, 22, 0.40) 50%, rgba(12, 9, 22, 0.60) 100%);
+  --title-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
 }
 
 /* ============ Basis ============ */
@@ -364,6 +367,35 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .list__hint { font-size: 14px; color: var(--text-2); }
 .list__row--action .list__hint { color: var(--accent); font-weight: 600; }
 
+/* Umschalter mit drei Feldern (Aussehen) */
+.segmented {
+  display: flex;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--key-bg);
+}
+.segmented__opt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.segmented__opt:has(input:checked) {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--seg-on);
+  box-shadow: 0 1px 3px rgba(20, 16, 40, 0.18);
+}
+.segmented__opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+
 /* ============ Tab-Leiste (schwebende Glas-Kapsel) ============ */
 .tabbar {
   position: fixed;
@@ -419,9 +451,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 /* ============ Kategorie-Farben (hell/dunkel aus categories.js) ============ */
 .cat-scope { --cat: var(--cat-l); --cat-ink: var(--cat-ink-l, #fff); }
-@media (prefers-color-scheme: dark) {
-  .cat-scope { --cat: var(--cat-d); --cat-ink: #fff; }
-}
+[data-theme="dark"] .cat-scope { --cat: var(--cat-d); --cat-ink: #fff; }
 
 /* ============ Kategorie-Symbol ============ */
 .cat-icon {
@@ -437,11 +467,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .cat-icon svg { width: 22px; height: 22px; }
 /* Im Dunkeln Symbole etwas aufhellen, damit auch die grauen gut zu sehen sind
    (das Kreisdiagramm nutzt weiter die geprüften Originalfarben) */
-@media (prefers-color-scheme: dark) {
-  .cat-icon {
-    color: color-mix(in oklab, var(--cat), #fff 30%);
-    background: color-mix(in srgb, var(--cat) 24%, transparent);
-  }
+[data-theme="dark"] .cat-icon {
+  color: color-mix(in oklab, var(--cat), #fff 30%);
+  background: color-mix(in srgb, var(--cat) 24%, transparent);
 }
 
 /* ============ Buchungsliste ============ */
@@ -501,8 +529,14 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 .sheet__inner {
   display: grid;
-  gap: 14px;
-  padding: 10px 16px calc(var(--safe-bottom) + 16px);
+  gap: 8px;
+  padding: 8px 16px calc(var(--safe-bottom) + 12px);
+}
+/* Inhalt unter der Kopfzeile; die Kategorienliste legt sich darüber */
+.sheet__body {
+  position: relative;
+  display: grid;
+  gap: 10px;
 }
 .sheet__inner::before {
   content: "";
@@ -525,6 +559,31 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   color: var(--text-2);
 }
 .sheet__close svg { width: 18px; height: 18px; }
+.sheet__head-actions { display: flex; align-items: center; gap: 8px; }
+
+/* „Mehr“ oben rechts: öffnet alle Kategorien, zeigt eine ausgeblendete gewählte Kategorie an */
+.sheet__more {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 170px;
+  min-height: 36px;
+  padding: 0 14px 0 11px;
+  border-radius: 999px;
+  background: var(--key-bg);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sheet__more span { overflow: hidden; text-overflow: ellipsis; }
+.sheet__more svg { flex: none; width: 17px; height: 17px; color: var(--text-2); }
+.sheet__more[aria-expanded="true"] { padding: 0 16px; background: var(--accent); color: var(--on-accent); }
+.sheet__more.is-picked {
+  background: color-mix(in srgb, var(--cat) 20%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--cat);
+}
+.sheet__more.is-picked svg { color: var(--cat); }
 
 .sheet__amount {
   margin: 0;
@@ -532,7 +591,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   justify-content: center;
   align-items: baseline;
   gap: 6px;
-  font: 700 46px/1.1 var(--font-display);
+  font: 700 40px/1.1 var(--font-display);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
@@ -547,8 +606,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .cat-tile {
   display: grid;
   justify-items: center;
-  gap: 4px;
-  padding: 8px 0;
+  gap: 3px;
+  padding: 6px 0;
   border-radius: 16px;
   font-size: 10.5px;
   font-weight: 500;
@@ -564,17 +623,20 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   box-shadow: inset 0 0 0 1.5px var(--cat);
 }
 .cat-tile[aria-pressed="true"] .cat-icon { color: var(--cat-ink); background: var(--cat); }
+.cat-tile .cat-icon { width: 36px; height: 36px; }
+.cat-tile .cat-icon svg { width: 20px; height: 20px; }
 
-/* „Mehr“-Kachel, solange keine ausgeblendete Kategorie gewählt ist */
-.cat-tile--more:not(.cat-scope) .cat-icon { color: var(--text-2); background: var(--key-bg); }
-.cat-tile--more[aria-expanded="true"]:not(.cat-scope) .cat-icon { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text-2); }
-
-/* Aufklappliste mit allen Kategorien */
+/* Alle Kategorien: liegt über dem Blatt und scrollt für sich */
 .more-panel {
-  margin-top: -6px;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 4px 12px;
   border-radius: 18px;
-  background: var(--key-bg);
+  background: var(--panel-bg);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .more-panel[hidden] { display: none; }
 .more-panel__head {
@@ -600,7 +662,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 50px;
+  min-height: 46px;
   text-align: left;
   font-size: 15px;
 }
@@ -641,14 +703,25 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .switch:checked::after { transform: translateX(18px); }
 .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Kleiner Hinweis, dass die Kategorie automatisch vorgeschlagen wurde */
+/* Kleiner Hinweis rechts im Notizfeld, dass die Kategorie vorgeschlagen wurde */
+.sheet__note { position: relative; }
 .suggest-hint {
-  margin: -6px 4px 0;
-  min-height: 18px;
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  max-width: 55%;
+  margin: 0;
+  transform: translateY(-50%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 13px;
   color: var(--text-2);
+  pointer-events: none;
 }
+.suggest-hint:empty { display: none; }
 .suggest-hint b { color: var(--text); font-weight: 600; }
+.sheet__note:has(.suggest-hint:not(:empty)) .field { padding-right: 58%; }
 
 .sheet__details { display: flex; gap: 8px; }
 .chip, .field {
@@ -668,19 +741,17 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 select.chip { text-align-last: center; }
 /* Aufklappliste: eigene Farben, sonst steht helle Schrift auf weißem Grund */
 select.chip option { color: #1E1A2B; background: #FFFFFF; }
-@media (prefers-color-scheme: dark) {
-  select.chip option { color: #F6F3FC; background: #2A2540; }
-}
+[data-theme="dark"] select.chip option { color: #F6F3FC; background: #2A2540; }
 
 .keypad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 6px;
 }
 .keypad__key {
   display: grid;
   place-items: center;
-  height: 52px;
+  height: 48px;
   border-radius: 16px;
   background: var(--key-bg);
   font: 500 24px var(--font-display);
@@ -691,6 +762,21 @@ select.chip option { color: #1E1A2B; background: #FFFFFF; }
 .keypad__key:active { background: var(--key-bg-active); transform: scale(0.96); }
 
 .sheet__actions { display: flex; gap: 8px; }
+.sheet__actions .btn { min-height: 50px; }
+
+/* Kleine iPhones (z. B. SE): alles etwas dichter, damit nichts scrollt */
+@media (max-height: 720px) {
+  .sheet__inner { gap: 6px; padding-top: 6px; }
+  .sheet__body { gap: 8px; }
+  .sheet__amount { font-size: 34px; }
+  .sheet__currency { font-size: 22px; }
+  .cat-tile { padding: 4px 0; }
+  .cat-tile .cat-icon { width: 32px; height: 32px; }
+  .cat-tile .cat-icon svg { width: 18px; height: 18px; }
+  .chip, .field { min-height: 36px; }
+  .keypad__key { height: 42px; font-size: 22px; }
+  .sheet__actions .btn { min-height: 46px; }
+}
 .btn {
   flex: 1;
   min-height: 54px;

@@ -41,6 +41,7 @@ const PRECACHE = [
   'js/ui/overview.js',
   'js/ui/router.js',
   'js/ui/update.js',
+  'js/ui/theme.js',
   'js/ui/views.js',
 ];
 

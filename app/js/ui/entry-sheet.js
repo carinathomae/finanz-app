@@ -10,7 +10,10 @@ import { pressKey, bufferToCents, centsToBuffer, displayBuffer } from '../lib/ke
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'back'];
 const BACK_ICON = ['M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z', 'M18 9l-6 6M12 9l6 6'];
 const CLOSE_ICON = ['M6 6l12 12M18 6L6 18'];
-const MORE_ICON = ['M5 12h.01M12 12h.01M19 12h.01'];
+const MORE_ICON = ['M5 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z',
+  'M15 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z',
+  'M5 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z',
+  'M15 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z'];
 const CHECK_ICON = ['M5 12.5l4.5 4.5L19 7.5'];
 
 export const entriesChanged = () => window.dispatchEvent(new CustomEvent('entries-changed'));
@@ -38,7 +41,7 @@ export async function openEntrySheet(entry = null) {
     state.kategorie = s?.kategorie ?? null;
     state.autoKategorie = Boolean(s);
     hint.replaceChildren(...(s
-      ? [s.quelle === 'gelernt' ? 'Wie beim letzten Mal: ' : 'Vorschlag: ', el('b', {}, categoryById(s.kategorie).short)]
+      ? [s.quelle === 'gelernt' ? 'wie zuletzt: ' : 'Vorschlag: ', el('b', {}, categoryById(s.kategorie).short)]
       : []));
     update();
   }
@@ -61,9 +64,15 @@ export async function openEntrySheet(entry = null) {
     update();
   }
 
-  // Kategorien als Kacheln: nur die eingeschalteten, dazu „Mehr“ mit allen
+  // Kategorien als Kacheln: nur die eingeschalteten. Alle anderen liegen hinter „Mehr“ oben rechts.
   const catGrid = el('div', { class: 'cat-grid', role: 'group', 'aria-label': 'Kategorie' });
   const morePanel = el('div', { class: 'more-panel', id: 'kategorien-mehr', hidden: true });
+  const moreBtn = el('button', {
+    class: 'sheet__more',
+    type: 'button',
+    'aria-controls': 'kategorien-mehr',
+    onclick: () => { moreOpen = !moreOpen; update(); },
+  });
   let moreOpen = false;
 
   function renderGrid() {
@@ -76,30 +85,21 @@ export async function openEntrySheet(entry = null) {
       style: catStyle(c),
       onclick: () => choose(c.id),
     }, el('span', { class: 'cat-icon' }, icon(c.icon)), el('span', { class: 'cat-tile__label' }, c.short)));
+    catGrid.replaceChildren(...tiles);
 
-    // Ist eine ausgeblendete Kategorie gewählt, zeigt die Mehr-Kachel sie an
+    // Ist eine ausgeblendete Kategorie gewählt, zeigt der Mehr-Knopf sie an
     const hidden = state.kategorie && !state.visible.includes(state.kategorie) ? categoryById(state.kategorie) : null;
-    const more = el('button', {
-      class: `cat-tile cat-tile--more${hidden ? ' cat-scope' : ''}`,
-      type: 'button',
-      'data-id': 'mehr',
-      'aria-label': hidden ? `${hidden.name}, alle Kategorien zeigen` : 'Alle Kategorien zeigen',
-      'aria-expanded': String(moreOpen),
-      'aria-controls': 'kategorien-mehr',
-      'aria-pressed': String(Boolean(hidden)),
-      style: hidden ? catStyle(hidden) : null,
-      onclick: () => {
-        moreOpen = !moreOpen;
-        update();
-        if (moreOpen) morePanel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      },
-    }, el('span', { class: 'cat-icon' }, icon(hidden ? hidden.icon : MORE_ICON)),
-    el('span', { class: 'cat-tile__label' }, hidden ? hidden.short : 'Mehr'));
-
-    catGrid.replaceChildren(...tiles, more);
+    moreBtn.className = `sheet__more${hidden && !moreOpen ? ' cat-scope is-picked' : ''}`;
+    moreBtn.style.cssText = hidden && !moreOpen ? catStyle(hidden) : '';
+    moreBtn.setAttribute('aria-expanded', String(moreOpen));
+    moreBtn.setAttribute('aria-label', moreOpen ? 'Alle Kategorien schließen'
+      : hidden ? `${hidden.name} gewählt, alle Kategorien zeigen` : 'Alle Kategorien zeigen');
+    moreBtn.replaceChildren(...(moreOpen
+      ? [el('span', {}, 'Fertig')]
+      : [icon(hidden ? hidden.icon : MORE_ICON), el('span', {}, hidden ? hidden.short : 'Mehr')]));
   }
 
-  // Aufklappliste: Zeile antippen wählt die Kategorie, der Schalter legt fest, ob sie oben erscheint
+  // Liste über dem Blatt: Zeile antippen wählt die Kategorie, der Schalter legt fest, ob sie oben erscheint
   function renderMore() {
     morePanel.hidden = !moreOpen;
     if (!moreOpen) return;
@@ -176,17 +176,22 @@ export async function openEntrySheet(entry = null) {
   const dialog = el('dialog', { class: 'sheet', 'aria-label': editing ? 'Ausgabe bearbeiten' : 'Neue Ausgabe' },
     el('div', { class: 'sheet__inner' },
       el('div', { class: 'sheet__head' },
-        el('h2', { class: 'sheet__title' }, editing ? 'Ausgabe bearbeiten' : 'Neue Ausgabe'),
-        el('button', { class: 'sheet__close', type: 'button', 'aria-label': 'Schließen', onclick: () => close() }, icon(CLOSE_ICON)),
+        el('h2', { class: 'sheet__title' }, editing ? 'Bearbeiten' : 'Neue Ausgabe'),
+        el('div', { class: 'sheet__head-actions' },
+          moreBtn,
+          el('button', { class: 'sheet__close', type: 'button', 'aria-label': 'Schließen', onclick: () => close() }, icon(CLOSE_ICON)),
+        ),
       ),
-      el('p', { class: 'sheet__amount', 'aria-live': 'polite' }, amountValue, el('span', { class: 'sheet__currency' }, '€')),
-      catGrid,
-      morePanel,
-      el('div', { class: 'sheet__details' }, dateInput, kontoSelect),
-      notizInput,
-      hint,
-      keypad,
-      el('div', { class: 'sheet__actions' }, deleteBtn, saveBtn),
+      // Alles auf einen Screen: die Kategorienliste legt sich über den Rest statt ihn nach unten zu schieben
+      el('div', { class: 'sheet__body' },
+        el('p', { class: 'sheet__amount', 'aria-live': 'polite' }, amountValue, el('span', { class: 'sheet__currency' }, '€')),
+        catGrid,
+        el('div', { class: 'sheet__details' }, dateInput, kontoSelect),
+        el('div', { class: 'sheet__note' }, notizInput, hint),
+        keypad,
+        el('div', { class: 'sheet__actions' }, deleteBtn, saveBtn),
+        morePanel,
+      ),
     ),
   );
 

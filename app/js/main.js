@@ -7,9 +7,11 @@ import { store } from './app-store.js';
 import { migrateCategory } from './lib/categories.js';
 import { renderFixed, renderReports, renderSettings } from './ui/views.js';
 import { setupUpdates } from './ui/update.js';
+import { setupTheme } from './ui/theme.js';
 
 // Offline-Betrieb zuerst, unabhängig davon, ob der Rest gleich klappt
 setupUpdates();
+setupTheme();
 
 const routes = {
   uebersicht: { title: 'Übersicht', render: renderOverview },
