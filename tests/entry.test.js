@@ -75,3 +75,12 @@ test('updateEntry: ID lässt sich nicht überschreiben', () => {
   const u = updateEntry(e, { id: 'anders' }, { now });
   assert.equal(u.id, 'test-1');
 });
+
+test('Fremdwährung: Kurstag und „vorläufig“ werden gespeichert, Euro hat beides nie', () => {
+  const thb = createEntry({ betragCent: 45000, waehrung: 'THB', kurs: 0.025, kursDatum: '2026-12-18', kursVorlaeufig: true, kategorie: 'alltag', konto: 'bar' }, opts);
+  assert.equal(thb.betragEurCent, 1125);
+  assert.equal(thb.kursDatum, '2026-12-18');
+  assert.equal(thb.kursVorlaeufig, true);
+  const eur = updateEntry(thb, { waehrung: 'EUR', kurs: 0.025 }, { now });
+  assert.deepEqual([eur.kurs, eur.kursDatum, eur.kursVorlaeufig, eur.betragEurCent], [1, null, false, 45000]);
+});

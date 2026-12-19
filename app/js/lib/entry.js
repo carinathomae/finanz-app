@@ -58,6 +58,9 @@ export function createEntry(input, { now = new Date(), id = crypto.randomUUID() 
     waehrung,
     kurs,
     betragEurCent: Math.round(input.betragCent * kurs),
+    // Tag des Kurses (Wochenende: letzter Werktag) und ob er noch nachgezogen werden muss
+    kursDatum: waehrung === 'EUR' ? null : (input.kursDatum ?? null),
+    kursVorlaeufig: waehrung !== 'EUR' && Boolean(input.kursVorlaeufig),
     kategorie: input.kategorie,
     konto,
     notiz: (input.notiz ?? '').trim(),
@@ -71,7 +74,7 @@ export function createEntry(input, { now = new Date(), id = crypto.randomUUID() 
 /** Ändert einen Eintrag und gibt eine neue Kopie zurück. ID und Erstellzeit bleiben. */
 export function updateEntry(entry, changes, { now = new Date() } = {}) {
   const next = { ...entry, ...changes, id: entry.id, erstellt: entry.erstellt, geaendert: now.toISOString() };
-  if (next.waehrung === 'EUR') next.kurs = 1;
+  if (next.waehrung === 'EUR') Object.assign(next, { kurs: 1, kursDatum: null, kursVorlaeufig: false });
   next.betragEurCent = Math.round(next.betragCent * next.kurs);
   next.notiz = (next.notiz ?? '').trim();
   if ('konto' in changes && entry.status !== 'abgeglichen') next.status = statusFor(next.konto);

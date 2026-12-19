@@ -40,14 +40,18 @@ export function parseAmount(input) {
 
 const formatters = new Map();
 
+/** Währungen, die im Alltag ohne Nachkommastellen gezeigt werden (z. B. 50.000 IDR). */
+export const ZERO_DECIMALS = new Set(['JPY', 'KRW', 'ISK', 'IDR', 'HUF']);
+
 /** Formatiert Cent als Betrag, z. B. 123456 → „1.234,56 €“. */
 export function formatCents(cents, currency = 'EUR') {
   if (!formatters.has(currency)) {
+    const digits = ZERO_DECIMALS.has(currency) ? 0 : 2;
     formatters.set(currency, new Intl.NumberFormat('de-DE', {
       style: 'currency',
       currency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
     }));
   }
   return formatters.get(currency).format(cents / 100);

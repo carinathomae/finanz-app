@@ -18,19 +18,26 @@ export function entryRow(entry, today = null) {
   const cat = categoryById(entry.kategorie);
   const status = STATUS_TEXT[entry.status];
   const when = today ? dayLabel(entry.datum, today) : null;
+  // Fremdwährung: Originalbetrag groß, Euro-Wert klein darunter
+  const foreign = entry.waehrung && entry.waehrung !== 'EUR';
+  const amount = formatCents(entry.betragCent, entry.waehrung);
+  const eur = foreign ? `≈ ${formatCents(entry.betragEurCent)}` : null;
+  const kurs = foreign && entry.kursVorlaeufig ? 'Kurs vorläufig' : null;
   return el('li', {},
     el('button', {
       class: 'entry cat-scope', type: 'button', style: catStyle(cat),
-      'aria-label': `${entry.notiz || cat.name}, ${formatCents(entry.betragCent, entry.waehrung)}, bearbeiten`,
+      'aria-label': `${entry.notiz || cat.name}, ${[amount, eur, kurs].filter(Boolean).join(', ')}, bearbeiten`,
       onclick: () => openEntrySheet(entry),
     },
       el('span', { class: 'cat-icon' }, icon(cat.icon)),
       el('span', { class: 'entry__text' },
         el('span', { class: 'entry__title' }, entry.notiz || cat.short),
         el('span', { class: 'entry__meta' },
-          [when, !when && entry.notiz ? cat.short : null, KONTEN[entry.konto], status].filter(Boolean).join(' · ')),
+          [when, !when && entry.notiz ? cat.short : null, KONTEN[entry.konto], status, kurs].filter(Boolean).join(' · ')),
       ),
-      el('span', { class: 'entry__amount' }, formatCents(entry.betragCent, entry.waehrung)),
+      el('span', { class: 'entry__amount' },
+        el('span', {}, amount),
+        eur && el('span', { class: 'entry__eur' }, eur)),
     ));
 }
 

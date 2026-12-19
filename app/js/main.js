@@ -8,6 +8,7 @@ import { migrateCategory } from './lib/categories.js';
 import { renderFixed, renderReports, renderSettings } from './ui/views.js';
 import { setupUpdates } from './ui/update.js';
 import { setupTheme } from './ui/theme.js';
+import { setupFxSync } from './ui/fx-sync.js';
 
 // Offline-Betrieb zuerst, unabhängig davon, ob der Rest gleich klappt
 setupUpdates();
@@ -29,6 +30,9 @@ for (const entry of await store.allEntries()) {
   const moved = migrateCategory(entry);
   if (moved) await store.saveEntry(moved);
 }
+
+// Vorläufige Wechselkurse nachziehen, sobald Internet da ist
+setupFxSync();
 
 // Kopfzeile wird beim Scrollen zur Glasleiste
 const topbar = document.querySelector('.topbar');

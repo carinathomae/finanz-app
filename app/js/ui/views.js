@@ -6,6 +6,8 @@ import { buildExport } from '../lib/aggregate.js';
 import { localDate } from '../lib/entry.js';
 import { budgetCard } from './budget-settings.js';
 import { THEMES, getTheme, setTheme } from './theme.js';
+import { CURRENCIES } from '../lib/fx.js';
+import { DISPLAY_KEY, refreshDisplayRate } from './fx-sync.js';
 
 const ICONS = {
   calendar: ['M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M3 10h18M8 3v4M16 3v4'],
@@ -104,6 +106,20 @@ export function renderSettings(root) {
   };
   fillBudgets();
 
+  // Anzeigewährung: Euro bleibt die Rechenwährung, die gewählte erscheint zusätzlich in der Übersicht
+  const displaySelect = el('select', {
+    class: 'list__select', 'aria-label': 'Anzeigewährung',
+    onchange: async (ev) => {
+      const code = ev.target.value;
+      await store.setSetting(DISPLAY_KEY, code);
+      if (code === 'EUR') return toast('Nur Euro');
+      await refreshDisplayRate();
+      const known = (await store.getSetting('kurse', {}))[code];
+      toast(known ? `Übersicht zeigt zusätzlich ${code}` : `Kurs für ${code} folgt, sobald du online bist`);
+    },
+  }, CURRENCIES.map((c) => el('option', { value: c.code }, c.code === 'EUR' ? 'nur Euro' : `${c.code} · ${c.name}`)));
+  store.getSetting(DISPLAY_KEY, 'EUR').then((code) => { displaySelect.value = code; });
+
   root.append(
     el('div', { class: 'stack' },
       el('p', { class: 'section-title' }, 'Darstellung'),
@@ -124,7 +140,7 @@ export function renderSettings(root) {
       el('p', { class: 'section-title' }, 'Allgemein'),
       el('div', { class: 'card' },
         el('ul', { class: 'list' },
-          row('Anzeigewährung', 'EUR'),
+          el('li', {}, el('label', { class: 'list__row' }, el('span', {}, 'Anzeigewährung'), displaySelect)),
           row('Dropbox', 'nicht verbunden'),
           actionRow('Daten exportieren', 'als Datei sichern', exportData),
         ),

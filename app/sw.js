@@ -28,6 +28,7 @@ const PRECACHE = [
   'js/lib/donut.js',
   'js/lib/entry.js',
   'js/lib/keypad.js',
+  'js/lib/fx.js',
   'js/lib/money.js',
   'js/lib/store.js',
   'js/lib/suggest.js',
@@ -42,6 +43,7 @@ const PRECACHE = [
   'js/ui/router.js',
   'js/ui/update.js',
   'js/ui/theme.js',
+  'js/ui/fx-sync.js',
   'js/ui/views.js',
 ];
 

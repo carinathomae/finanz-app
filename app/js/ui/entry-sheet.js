@@ -6,6 +6,8 @@ import { CATEGORIES, DEFAULT_VISIBLE, categoryById, catStyle } from '../lib/cate
 import { buildMemory, suggestCategory } from '../lib/suggest.js';
 import { KONTEN, createEntry, updateEntry, localDate } from '../lib/entry.js';
 import { pressKey, bufferToCents, centsToBuffer, displayBuffer } from '../lib/keypad.js';
+import { CURRENCIES, isCurrency, resolveRate, toEurCents } from '../lib/fx.js';
+import { formatCents } from '../lib/money.js';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'back'];
 const BACK_ICON = ['M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z', 'M18 9l-6 6M12 9l6 6'];
@@ -15,6 +17,8 @@ const MORE_ICON = ['M5 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0
   'M5 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z',
   'M15 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z'];
 const CHECK_ICON = ['M5 12.5l4.5 4.5L19 7.5'];
+const CHEVRON_ICON = ['M7 10l5 5 5-5'];
+const formatRate = (kurs) => kurs.toLocaleString('de-DE', { maximumSignificantDigits: 4 });
 
 export const entriesChanged = () => window.dispatchEvent(new CustomEvent('entries-changed'));
 
@@ -29,7 +33,16 @@ export async function openEntrySheet(entry = null) {
     notiz: entry?.notiz ?? '',
     // true, solange die Kategorie vom Vorschlag stammt; dein eigener Tipp hat immer Vorrang
     autoKategorie: false,
+    // Währung: neue Einträge starten mit der zuletzt benutzten (auf Reisen praktisch)
+    waehrung: entry?.waehrung ?? await store.getSetting('letzteWaehrung', 'EUR'),
+    kurs: entry?.kurs ?? 1,
+    kursDatum: entry?.kursDatum ?? null,
+    kursVorlaeufig: entry?.kursVorlaeufig ?? false,
+    kursStatus: 'ok', // ok, laden oder fehler
+    kursFehler: '',
   };
+  if (!isCurrency(state.waehrung)) state.waehrung = 'EUR';
+  let rateCache = await store.getSetting('kurse', {});
   // Gedächtnis aus deinen Einträgen: Korrekturen lernt die App so von selbst
   const memory = buildMemory(await store.allEntries());
 
@@ -46,15 +59,71 @@ export async function openEntrySheet(entry = null) {
     update();
   }
 
-  const amountValue = el('span', { class: 'sheet__amount-value' });
+  const amountValue = el('span', { class: 'sheet__amount-value', 'aria-live': 'polite' });
   const saveBtn = el('button', { class: 'btn btn--primary', type: 'button', onclick: save }, 'Speichern');
+
+  // Währung: das Zeichen neben dem Betrag ist eine Auswahlliste (auf dem iPhone das Drehrad)
+  const currencyCode = el('span', { class: 'sheet__currency-code' });
+  const currencySelect = el('select', {
+    class: 'sheet__currency-select', 'aria-label': 'Währung',
+    onchange: (ev) => { state.waehrung = ev.target.value; loadRate(); },
+  }, CURRENCIES.map((c) => el('option', { value: c.code, selected: c.code === state.waehrung }, `${c.code} · ${c.name}`)));
+  const currencyPicker = el('span', { class: 'sheet__currency' }, currencyCode, icon(CHEVRON_ICON), currencySelect);
+  const fxLine = el('p', { class: 'sheet__fx', 'aria-live': 'polite' });
+
+  // Kurs holen, wenn Währung oder Datum wechseln. Nur die letzte Anfrage zählt.
+  let rateRequest = 0;
+  let ratePromise = Promise.resolve();
+  function loadRate() {
+    const req = ++rateRequest;
+    if (state.waehrung === 'EUR') {
+      Object.assign(state, { kurs: 1, kursDatum: null, kursVorlaeufig: false, kursStatus: 'ok' });
+      update();
+      return;
+    }
+    state.kursStatus = 'laden';
+    update();
+    ratePromise = resolveRate(state.waehrung, state.datum, { cache: rateCache })
+      .then(async (r) => {
+        if (req !== rateRequest) return;
+        Object.assign(state, { kurs: r.kurs, kursDatum: r.kursDatum, kursVorlaeufig: r.vorlaeufig, kursStatus: 'ok' });
+        if (r.cache !== rateCache) {
+          rateCache = r.cache;
+          await store.setSetting('kurse', rateCache);
+        }
+        update();
+      })
+      .catch((err) => {
+        if (req !== rateRequest) return;
+        Object.assign(state, { kursStatus: 'fehler', kursFehler: err.message });
+        update();
+      });
+  }
+
+  function renderFx() {
+    const eur = state.waehrung === 'EUR';
+    currencyCode.textContent = eur ? '€' : state.waehrung;
+    fxLine.hidden = eur;
+    if (eur) return;
+    const cents = bufferToCents(state.buffer);
+    fxLine.classList.toggle('is-pending', state.kursVorlaeufig || state.kursStatus === 'fehler');
+    if (state.kursStatus === 'laden') fxLine.textContent = 'Kurs wird geholt …';
+    else if (state.kursStatus === 'fehler') fxLine.textContent = state.kursFehler;
+    else {
+      const main = cents > 0
+        ? `≈ ${formatCents(toEurCents(cents, state.kurs))}`
+        : `1 ${state.waehrung} = ${formatRate(state.kurs)} €`;
+      fxLine.textContent = state.kursVorlaeufig ? `${main} · Kurs vorläufig` : main;
+    }
+  }
 
   function update() {
     amountValue.textContent = displayBuffer(state.buffer);
     amountValue.parentElement?.classList.toggle('is-empty', state.buffer === '');
+    renderFx();
     renderGrid();
     renderMore();
-    saveBtn.disabled = bufferToCents(state.buffer) === 0 || !state.kategorie;
+    saveBtn.disabled = bufferToCents(state.buffer) === 0 || !state.kategorie || state.kursStatus === 'fehler';
   }
 
   function choose(id) {
@@ -144,7 +213,11 @@ export async function openEntrySheet(entry = null) {
   // Datum, Konto, Notiz
   const dateInput = el('input', {
     class: 'chip', type: 'date', value: state.datum, 'aria-label': 'Datum',
-    onchange: (ev) => { if (ev.target.value) state.datum = ev.target.value; },
+    onchange: (ev) => {
+      if (!ev.target.value) return;
+      state.datum = ev.target.value;
+      if (state.waehrung !== 'EUR') loadRate(); // Kurs gilt immer für den Tag der Ausgabe
+    },
   });
   const kontoSelect = el('select', {
     class: 'chip', 'aria-label': 'Konto',
@@ -184,7 +257,9 @@ export async function openEntrySheet(entry = null) {
       ),
       // Alles auf einen Screen: die Kategorienliste legt sich über den Rest statt ihn nach unten zu schieben
       el('div', { class: 'sheet__body' },
-        el('p', { class: 'sheet__amount', 'aria-live': 'polite' }, amountValue, el('span', { class: 'sheet__currency' }, '€')),
+        el('div', { class: 'sheet__money' },
+          el('p', { class: 'sheet__amount' }, amountValue, currencyPicker),
+          fxLine),
         catGrid,
         el('div', { class: 'sheet__details' }, dateInput, kontoSelect),
         el('div', { class: 'sheet__note' }, notizInput, hint),
@@ -196,18 +271,31 @@ export async function openEntrySheet(entry = null) {
   );
 
   async function save() {
+    // Läuft der Kursabruf noch, kurz darauf warten (höchstens ein paar Sekunden)
+    if (state.kursStatus === 'laden') {
+      saveBtn.disabled = true;
+      await ratePromise;
+    }
+    if (state.kursStatus === 'fehler') return toast(state.kursFehler);
     const input = {
       betragCent: bufferToCents(state.buffer),
       kategorie: state.kategorie,
       datum: state.datum,
       konto: state.konto,
       notiz: state.notiz,
+      waehrung: state.waehrung,
+      kurs: state.kurs,
+      kursDatum: state.kursDatum,
+      kursVorlaeufig: state.kursVorlaeufig,
     };
     try {
       const saved = editing ? updateEntry(entry, input) : createEntry(input);
       await store.saveEntry(saved);
-      // Nur neue Ausgaben merken sich das Konto (z. B. auf Reisen Revolut)
-      if (!editing) await store.setSetting('letztesKonto', state.konto);
+      // Nur neue Ausgaben merken sich Konto und Währung (z. B. auf Reisen Revolut und Baht)
+      if (!editing) {
+        await store.setSetting('letztesKonto', state.konto);
+        await store.setSetting('letzteWaehrung', state.waehrung);
+      }
       close();
       toast(editing ? 'Geändert' : 'Gespeichert');
       entriesChanged();
@@ -226,6 +314,8 @@ export async function openEntrySheet(entry = null) {
 
   document.body.append(dialog);
   update();
+  // Neue Ausgabe in Fremdwährung: Tageskurs gleich holen. Beim Bearbeiten bleibt der gespeicherte Kurs.
+  if (!editing && state.waehrung !== 'EUR') loadRate();
   dialog.showModal();
   saveBtn.blur();
 }

@@ -366,6 +366,21 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .list > .list__row:last-child { border-bottom: 0; }
 .list__hint { font-size: 14px; color: var(--text-2); }
 .list__row--action .list__hint { color: var(--accent); font-weight: 600; }
+.list__select {
+  max-width: 60%;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 600 14px var(--font);
+  text-align: right;
+  text-align-last: right;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.list__select option { color: #1E1A2B; background: #FFFFFF; }
+[data-theme="dark"] .list__select option { color: #F6F3FC; background: #2A2540; }
 
 /* Umschalter mit drei Feldern (Aussehen) */
 .segmented {
@@ -501,7 +516,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .entry__text { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .entry__title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .entry__meta { font-size: 13px; color: var(--text-2); }
-.entry__amount { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.entry__amount { display: grid; justify-items: end; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.entry__eur { font-size: 13px; font-weight: 400; color: var(--text-2); }
 
 /* ============ Eintragen-Blatt ============ */
 .sheet {
@@ -596,7 +612,42 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   font-variant-numeric: tabular-nums;
 }
 .sheet__amount.is-empty { color: var(--text-2); }
-.sheet__currency { font-size: 28px; color: var(--text-2); }
+
+/* Währung neben dem Betrag: sieht aus wie ein Knopf, darunter liegt eine unsichtbare Auswahlliste */
+.sheet__money { display: grid; gap: 2px; }
+.sheet__currency {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 8px 3px 11px;
+  border-radius: 999px;
+  background: var(--key-bg);
+  color: var(--text-2);
+  font: 600 22px/1.2 var(--font-display);
+  letter-spacing: 0;
+}
+.sheet__currency svg { width: 16px; height: 16px; stroke-width: 2.2; }
+.sheet__currency:has(select:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sheet__currency-select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px; /* verhindert Zoom auf iOS */
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.sheet__fx {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.sheet__fx[hidden] { display: none; }
+.sheet__fx.is-pending { font-weight: 600; }
 
 .cat-grid {
   display: grid;
@@ -769,7 +820,7 @@ select.chip option { color: #1E1A2B; background: #FFFFFF; }
   .sheet__inner { gap: 6px; padding-top: 6px; }
   .sheet__body { gap: 8px; }
   .sheet__amount { font-size: 34px; }
-  .sheet__currency { font-size: 22px; }
+  .sheet__currency { font-size: 18px; }
   .cat-tile { padding: 4px 0; }
   .cat-tile .cat-icon { width: 32px; height: 32px; }
   .cat-tile .cat-icon svg { width: 18px; height: 18px; }

@@ -7,6 +7,8 @@ import { localDate } from '../lib/entry.js';
 import { monthOf, shiftMonth, monthLabel } from '../lib/dates.js';
 import { formatCents } from '../lib/money.js';
 import { firstMonth } from '../lib/aggregate.js';
+import { fromEurCents } from '../lib/fx.js';
+import { DISPLAY_KEY } from './fx-sync.js';
 import { evaluateBudgets, normalizeBudgets } from '../lib/budget.js';
 import { BUDGET_KEY } from './budget-settings.js';
 import { meter, restLine, hintBar, dayChart } from './budget-view.js';
@@ -77,6 +79,10 @@ export async function renderOverview(root) {
   const budgets = normalizeBudgets(rawBudgets);
   const r = evaluateBudgets(entries, month, today, rawBudgets);
   const s = r.summary;
+  // Anzeigewährung (z. B. auf Reisen): Euro bleibt groß, die Landeswährung steht klein darunter
+  const anzeige = await store.getSetting(DISPLAY_KEY, 'EUR');
+  const anzeigeKurs = anzeige !== 'EUR' ? (await store.getSetting('kurse', {}))[anzeige]?.kurs : null;
+  const local = (cents) => (anzeigeKurs ? `≈ ${formatCents(fromEurCents(cents, anzeigeKurs), anzeige)}` : null);
 
   const go = (n) => {
     const next = shiftMonth(month, n);
@@ -119,15 +125,18 @@ export async function renderOverview(root) {
   const kpis = s.isCurrent
     ? el('div', { class: 'kpis' },
       kpi('Heute ausgegeben', formatCents(s.today),
+        local(s.today),
         r.tag && restLine(r.tag),
         r.tag && meter(r.tag.spent, r.tag.budget, 'Tagesbudget verbraucht')),
       kpi('Diesen Monat', formatCents(s.total),
+        local(s.total),
         ...(monthBudgetLines ?? [average]),
         r.monat && `Tag ${r.monat.tag} von ${r.monat.tage}, ${Math.floor(r.monat.anteil * 100)} % ausgegeben`))
     : el('div', { class: 'kpis' },
       kpi(`Im ${name}`, formatCents(s.total),
+        local(s.total),
         ...(monthBudgetLines ?? [`${s.count} ${s.count === 1 ? 'Ausgabe' : 'Ausgaben'}`])),
-      kpi('Pro Tag', formatCents(s.average), 'im Schnitt'));
+      kpi('Pro Tag', formatCents(s.average), local(s.average), 'im Schnitt'));
 
   // Hinweise nur für den laufenden Monat, Monatsleiste für jeden Monat mit Tagesbudget
   const hints = s.isCurrent ? hintBar(r.hinweise) : null;
