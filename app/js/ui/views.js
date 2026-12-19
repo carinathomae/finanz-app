@@ -1,11 +1,9 @@
 // Reports (noch leer) und Einstellungen. Fixkosten stehen in fixed.js.
 import { el, emptyState, toast } from './dom.js';
-import { hasCustomBackground, setBackgroundFromFile, resetBackground } from './background.js';
 import { store } from '../app-store.js';
 import { buildExport } from '../lib/aggregate.js';
 import { localDate } from '../lib/entry.js';
 import { budgetCard } from './budget-settings.js';
-import { THEMES, getTheme, setTheme } from './theme.js';
 import { CURRENCIES } from '../lib/fx.js';
 import { DISPLAY_KEY, refreshDisplayRate } from './fx-sync.js';
 
@@ -45,45 +43,6 @@ export function renderSettings(root) {
     el('li', {}, el('button', { class: 'list__row list__row--action', type: 'button', onclick },
       el('span', {}, label), el('span', { class: 'list__hint' }, hint)));
 
-  const rerender = () => { root.replaceChildren(); renderSettings(root); };
-
-  const fileInput = el('input', {
-    type: 'file',
-    accept: 'image/*',
-    class: 'visually-hidden',
-    'aria-label': 'Hintergrundbild auswählen',
-    onchange: async (event) => {
-      const [file] = event.target.files;
-      if (!file) return;
-      try {
-        await setBackgroundFromFile(file);
-        toast('Hintergrundbild gespeichert');
-        rerender();
-      } catch (err) {
-        toast(err.message);
-      }
-    },
-  });
-
-  const custom = hasCustomBackground();
-
-  // Aussehen: drei Knöpfe nebeneinander, wirkt sofort
-  const current = getTheme();
-  const themeRow = el('li', {},
-    el('div', { class: 'list__row' },
-      el('span', { id: 'aussehen-label' }, 'Aussehen'),
-      el('div', { class: 'segmented', role: 'radiogroup', 'aria-labelledby': 'aussehen-label' },
-        THEMES.map((t) => el('label', { class: 'segmented__opt' },
-          el('input', {
-            class: 'visually-hidden', type: 'radio', name: 'aussehen', value: t.id,
-            'aria-label': t.name, checked: t.id === current,
-            onchange: () => setTheme(t.id),
-          }),
-          el('span', { 'aria-hidden': 'true' }, t.label))),
-      ),
-    ),
-  );
-
   // Budgets kommen aus dem Speicher und werden nachgereicht; Änderungen zeichnen nur diesen Teil neu
   const budgetSlot = el('div', {});
   const fillBudgets = async () => {
@@ -109,19 +68,6 @@ export function renderSettings(root) {
 
   root.append(
     el('div', { class: 'stack' },
-      el('p', { class: 'section-title' }, 'Darstellung'),
-      el('div', { class: 'card' },
-        fileInput,
-        el('ul', { class: 'list' },
-          themeRow,
-          actionRow('Hintergrundbild', custom ? 'Eigenes Bild · ändern' : 'Palmen · ändern', () => fileInput.click()),
-          custom && actionRow('Standardbild verwenden', 'zurücksetzen', async () => {
-            await resetBackground();
-            toast('Palmen sind zurück');
-            rerender();
-          }),
-        ),
-      ),
       el('p', { class: 'section-title' }, 'Budgets'),
       budgetSlot,
       el('p', { class: 'section-title' }, 'Allgemein'),

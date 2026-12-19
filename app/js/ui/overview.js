@@ -118,26 +118,31 @@ export async function renderOverview(root) {
     }, icon(NEXT)),
   );
 
-  const average = s.days ? `Ø ${formatCents(s.average)} pro Tag` : null;
-  const monthBudgetLines = r.monat && [
-    restLine(r.monat),
-    meter(r.monat.spent, r.monat.budget, 'Monatsbudget verbraucht'),
-  ];
+  // Große Zahl oben: Monatssumme. Mit Monatsbudget zusätzlich Rest und Balken.
+  const heroSub = (text, cls = '') => text && el('p', { class: `hero__sub ${cls}` }, text);
+  const hero = el('div', { class: 'hero' },
+    el('p', { class: 'hero__label' }, s.isCurrent ? 'Diesen Monat ausgegeben' : `Im ${name} ausgegeben`),
+    el('p', { class: 'hero__value' }, formatCents(s.total)),
+    heroSub(local(s.total)),
+    r.monat && (r.monat.over
+      ? heroSub(`${formatCents(r.monat.over)} über dem Monatsbudget`, 'is-over')
+      : heroSub(`Noch ${formatCents(r.monat.rest)} von ${formatCents(r.monat.budget)}`)),
+    r.monat && meter(r.monat.spent, r.monat.budget, 'Monatsbudget verbraucht'),
+    r.monat && s.isCurrent && heroSub(`Tag ${r.monat.tag} von ${r.monat.tage}, ${Math.floor(r.monat.anteil * 100)} % ausgegeben`),
+    !r.monat && s.isCurrent && heroSub(`${s.count} ${s.count === 1 ? 'Ausgabe' : 'Ausgaben'} bisher`));
+
   const kpis = s.isCurrent
     ? el('div', { class: 'kpis' },
-      kpi('Heute ausgegeben', formatCents(s.today),
+      kpi('Heute', formatCents(s.today),
         local(s.today),
         r.tag && restLine(r.tag),
         r.tag && meter(r.tag.spent, r.tag.budget, 'Tagesbudget verbraucht')),
-      kpi('Diesen Monat', formatCents(s.total),
-        local(s.total),
-        ...(monthBudgetLines ?? [average]),
-        r.monat && `Tag ${r.monat.tag} von ${r.monat.tage}, ${Math.floor(r.monat.anteil * 100)} % ausgegeben`))
+      kpi('Pro Tag', formatCents(s.average), local(s.average), 'im Schnitt'))
     : el('div', { class: 'kpis' },
-      kpi(`Im ${name}`, formatCents(s.total),
-        local(s.total),
-        ...(monthBudgetLines ?? [`${s.count} ${s.count === 1 ? 'Ausgabe' : 'Ausgaben'}`])),
-      kpi('Pro Tag', formatCents(s.average), local(s.average), 'im Schnitt'));
+      kpi('Pro Tag', formatCents(s.average), local(s.average), 'im Schnitt'),
+      kpi('Ausgaben', String(s.count), s.count === 1 ? 'Eintrag' : 'Einträge'));
+  kpis.firstChild.classList.add('kpi--yellow');
+  kpis.lastChild.classList.add('kpi--lavender');
 
   // Hinweise nur für den laufenden Monat, Monatsleiste für jeden Monat mit Tagesbudget
   const hints = s.isCurrent ? hintBar(r.hinweise) : null;
@@ -158,7 +163,7 @@ export async function renderOverview(root) {
 
   // Fixkosten nur als Verweis mit Monatssumme, nie in den Zahlen oben (nur im laufenden Monat)
   const fixed = s.isCurrent ? await fixedCard() : null;
-  const stack = el('div', { class: 'stack' }, nav, kpis, hints, days, body, fixed);
+  const stack = el('div', { class: 'stack' }, nav, hero, kpis, hints, days, body, fixed);
 
   // Wischen nach links/rechts blättert ebenfalls (auf dem iPhone)
   let start = null;

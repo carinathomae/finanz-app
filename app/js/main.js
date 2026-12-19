@@ -1,5 +1,4 @@
 import { startRouter } from './ui/router.js';
-import { applyBackground } from './ui/background.js';
 import { openEntrySheet } from './ui/entry-sheet.js';
 import { renderEntries } from './ui/list.js';
 import { renderOverview } from './ui/overview.js';
@@ -8,12 +7,10 @@ import { migrateCategory } from './lib/categories.js';
 import { renderReports, renderSettings } from './ui/views.js';
 import { renderFixed } from './ui/fixed.js';
 import { setupUpdates } from './ui/update.js';
-import { setupTheme } from './ui/theme.js';
 import { setupFxSync } from './ui/fx-sync.js';
 
 // Offline-Betrieb zuerst, unabhängig davon, ob der Rest gleich klappt
 setupUpdates();
-setupTheme();
 
 // Kein Zoomen mit zwei Fingern: iOS ignoriert user-scalable=no, deshalb die Gesten selbst abfangen
 for (const type of ['gesturestart', 'gesturechange']) {
@@ -30,9 +27,6 @@ const routes = {
   reports: { title: 'Reports', render: renderReports },
   einstellungen: { title: 'Einstellungen', render: renderSettings },
 };
-
-// Erst das Bild laden, damit die Einstellungen wissen, ob ein eigenes gesetzt ist
-await applyBackground();
 
 // Einträge mit gestrichenen Kategorien einmalig umziehen (z. B. Events → Fun)
 for (const entry of await store.allEntries()) {
