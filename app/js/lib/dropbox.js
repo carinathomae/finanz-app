@@ -12,6 +12,7 @@ const REVOKE_URL = 'https://api.dropboxapi.com/2/auth/token/revoke';
 const API_URL = 'https://api.dropboxapi.com/2/files/';
 const CONTENT_URL = 'https://content.dropboxapi.com/2/files/';
 const TIMEOUT_MS = 30_000;
+const UPLOAD_TIMEOUT_MS = 180_000; // Auszüge bis 10 MB, auch über Mobilfunk
 const EARLY_MS = 5 * 60_000; // Token schon 5 Minuten vor Ablauf erneuern
 
 /** art: 'getrennt' | 'neu-verbinden' | 'code' | 'offline' | 'server' | 'rechte' | 'voll' | 'kaputt' | 'version' | 'bank' */
@@ -22,6 +23,10 @@ export class DropboxError extends Error {
     this.art = art;
   }
 }
+
+// Kopfzeilen dürfen nur ASCII enthalten, Umlaute im Dateinamen werden umschrieben
+const headerJson = (o) =>
+  JSON.stringify(o).replace(/[\u007f-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
 const base64url = (bytes) =>
   btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
@@ -72,14 +77,14 @@ export function createDropbox({ store, fetch = (...a) => globalThis.fetch(...a),
   const unexpected = () => new DropboxError('server', 'Dropbox antwortet gerade nicht richtig.');
 
   /** Aufruf mit Zugangstoken. Gibt { res } zurück oder { problem } bei Antwort 409. */
-  async function call(dbx, url, { headers, body }) {
+  async function call(dbx, url, { headers, body, timeout = TIMEOUT_MS }) {
     for (const force of [false, true]) {
       const token = await dbx.accessToken({ force });
       let res;
       let text = '';
       try {
         res = await fetch(url, {
-          method: 'POST', body, signal: AbortSignal.timeout(TIMEOUT_MS),
+          method: 'POST', body, signal: AbortSignal.timeout(timeout),
           headers: { ...headers, Authorization: `Bearer ${token}` },
         });
         if (!res.ok) text = await res.text();
@@ -136,6 +141,20 @@ export function createDropbox({ store, fetch = (...a) => globalThis.fetch(...a),
       if (problem?.includes('conflict')) return null;
       if (problem) throw unexpected();
       return (await res.json()).rev;
+    },
+
+    /** Neue Datei ablegen, ohne je etwas zu überschreiben (gleicher Name bekommt eine Nummer). Gibt den Namen zurück. */
+    async uploadNew(path, bytes) {
+      const { res, problem } = await call(this, `${CONTENT_URL}upload`, {
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'Dropbox-API-Arg': headerJson({ path, mode: 'add', autorename: true, mute: true }),
+        },
+        body: bytes,
+        timeout: UPLOAD_TIMEOUT_MS,
+      });
+      if (problem) throw unexpected();
+      return (await res.json()).name;
     },
 
     /** 'getrennt' | 'verbunden' | 'abgelaufen' */

@@ -1,6 +1,7 @@
 // bank.json lesen (schreibt nur Claude am PC) und mit den eigenen Einträgen zusammenrechnen.
 // Gespeicherte Einträge bleiben dabei unverändert, das Ergebnis ist nur für die Anzeige und die Summen.
 import { categoryById } from './categories.js';
+import { KONTEN } from './entry.js';
 import { addDays } from './dates.js';
 import { DropboxError } from './dropbox.js';
 
@@ -15,6 +16,9 @@ const BOOKING_DELAY_DAYS = 5;
 const ARTEN = new Set(['ausgabe', 'einnahme', 'fixkosten', 'umbuchung']);
 const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const isText = (s) => typeof s === 'string';
+// Auszüge und Buchungen ohne Angabe gehören zur Sparkasse
+const kontoOf = (x) => x.konto ?? 'sparkasse';
+const isKonto = (x) => Object.hasOwn(KONTEN, kontoOf(x));
 
 /** Text aus bank.json prüfen. Ist etwas kaputt, gilt die ganze Datei nicht und der alte Stand bleibt. */
 export function parseBank(text) {
@@ -27,8 +31,8 @@ export function parseBank(text) {
   if (bank?.schemaVersion !== BANK_SCHEMA) throw fail();
   const lists = ['auszuege', 'buchungen', 'paare', 'fixkosten', 'monatskarten'];
   for (const name of lists) if (!Array.isArray(bank[name] ?? [])) throw fail();
-  const ok = (bank.auszuege ?? []).every((a) => isDate(a?.von) && isDate(a.bis))
-    && (bank.buchungen ?? []).every((b) => isText(b?.id) && isDate(b.datum) && ARTEN.has(b.art)
+  const ok = (bank.auszuege ?? []).every((a) => isDate(a?.von) && isDate(a.bis) && isKonto(a))
+    && (bank.buchungen ?? []).every((b) => isText(b?.id) && isDate(b.datum) && ARTEN.has(b.art) && isKonto(b)
       && Number.isInteger(b.betragCent) && b.betragCent > 0)
     && (bank.paare ?? []).every((p) => isText(p?.bankId) && isText(p.eintragId));
   if (!ok) throw fail();
@@ -59,7 +63,7 @@ const fromBank = (b) => ({
   kurs: 1,
   betragEurCent: b.betragCent,
   kategorie: categoryById(b.kategorie).id,
-  konto: 'sparkasse',
+  konto: kontoOf(b),
   notiz: (b.gegenpartei || b.zweck || '').trim(),
   status: 'auszug',
   erstellt: b.datum,
@@ -68,7 +72,7 @@ const fromBank = (b) => ({
 /**
  * Einträge und Bankbuchungen zusammenführen, neueste oben. Status in der Anzeige:
  * 'abgeglichen' (steht auch auf dem Auszug), 'auszug' (nur auf dem Auszug),
- * 'fehlt' (Sparkasse-Eintrag im Auszugszeitraum ohne Buchung), sonst wie gespeichert.
+ * 'fehlt' (vorläufiger Eintrag im Zeitraum eines Auszugs desselben Kontos, aber ohne Buchung), sonst wie gespeichert.
  * Einnahmen, Fixkosten und Umbuchungen zählen nie, auch nicht wenn ein Eintrag dazu gehört.
  */
 export function mergeBank(entries, bank) {
@@ -82,9 +86,10 @@ export function mergeBank(entries, bank) {
     used.add(bankId);
   }
 
-  const covered = (datum) => (bank?.auszuege ?? []).some((a) => a.von <= datum && datum <= a.bis);
+  const covered = (konto, datum) => (bank?.auszuege ?? [])
+    .some((a) => kontoOf(a) === konto && a.von <= datum && datum <= a.bis);
   const missing = (e) => e.status === 'vorlaeufig' && !e.geprueft
-    && covered(e.datum) && covered(addDays(e.datum, BOOKING_DELAY_DAYS));
+    && covered(e.konto, e.datum) && covered(e.konto, addDays(e.datum, BOOKING_DELAY_DAYS));
 
   const own = [];
   for (const e of entries) {

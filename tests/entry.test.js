@@ -25,8 +25,14 @@ test('createEntry: Standardwerte', () => {
   assert.equal(e.erstellt, now.toISOString());
 });
 
-test('createEntry: Bar, Revolut und PayPal sind sofort endgültig', () => {
-  for (const konto of ['bar', 'revolut', 'paypal']) {
+test('createEntry: Revolut ist wie Sparkasse erst vorläufig', () => {
+  const e = createEntry({ betragCent: 500, kategorie: 'sonstiges', konto: 'revolut' }, opts);
+  assert.equal(e.status, 'vorlaeufig');
+  assert.equal(updateEntry(e, { konto: 'bar' }, opts).status, 'endgueltig');
+});
+
+test('createEntry: Bar und PayPal sind sofort endgültig', () => {
+  for (const konto of ['bar', 'paypal']) {
     const e = createEntry({ betragCent: 500, kategorie: 'sonstiges', konto }, opts);
     assert.equal(e.status, 'endgueltig', konto);
   }

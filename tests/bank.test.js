@@ -75,7 +75,7 @@ test('Monatswechsel: die Bankbuchung entscheidet über den Monat', () => {
   assert.equal(total(list, '2026-12'), 500);
 });
 
-test('„Nicht im Auszug“ nur für Sparkasse im Zeitraum, mit Puffer am Ende', () => {
+test('„Nicht im Auszug“ nur im Zeitraum, mit Puffer am Ende', () => {
   const entries = [
     entry('mitte', '2026-11-10', 100),
     entry('bar', '2026-11-10', 100, { konto: 'bar' }),
@@ -89,10 +89,27 @@ test('„Nicht im Auszug“ nur für Sparkasse im Zeitraum, mit Puffer am Ende',
   assert.deepEqual(missing(two), ['mitte', 'rand']);
 });
 
+test('Jedes Konto braucht seinen eigenen Auszug', () => {
+  const entries = [entry('s', '2026-11-10', 100), entry('r', '2026-11-10', 100, { konto: 'revolut' })];
+  const missing = (b) => mergeBank(entries, b).filter((e) => e.status === 'fehlt').map((e) => e.id);
+  assert.deepEqual(missing(bank()), ['s']);
+  assert.deepEqual(missing(bank({ auszuege: [{ von: '2026-11-01', bis: '2026-11-30', konto: 'revolut' }] })), ['r']);
+});
+
+test('Revolut: abgleichen und Buchungen aus dem Auszug mit richtigem Konto', () => {
+  const list = mergeBank([entry('r', '2026-11-10', 100, { konto: 'revolut' })], bank({
+    buchungen: [booking('b1', '2026-11-10', 110, { konto: 'revolut' }), booking('b2', '2026-11-09', 300, { konto: 'revolut' })],
+    paare: [{ bankId: 'b1', eintragId: 'r' }],
+  }));
+  assert.deepEqual(list.map((e) => [e.status, e.konto, e.betragEurCent]),
+    [['abgeglichen', 'revolut', 110], ['auszug', 'revolut', 300]]);
+});
+
 test('Kaputte Dateien werden abgelehnt', () => {
   const bad = ['', '[]', '{"schemaVersion":2}', JSON.stringify(bank({ buchungen: {} })),
     JSON.stringify(bank({ buchungen: [booking('b', '2026-11-05', 1.5)] })),
-    JSON.stringify(bank({ buchungen: [booking('b', '2026-11-05', 100, { art: 'x' })] }))];
+    JSON.stringify(bank({ buchungen: [booking('b', '2026-11-05', 100, { art: 'x' })] })),
+    JSON.stringify(bank({ buchungen: [booking('b', '2026-11-05', 100, { konto: 'x' })] }))];
   for (const text of bad) assert.throws(() => parseBank(text), (e) => e.art === 'bank', text);
   assert.equal(parseBank(JSON.stringify(bank())).stand, '2026-11-30');
 });

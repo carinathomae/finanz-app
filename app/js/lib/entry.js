@@ -9,8 +9,9 @@ export const KONTEN = {
   paypal: 'PayPal-Guthaben',
 };
 
-// Nur Sparkasse-Einträge warten auf den Abgleich mit dem Kontoauszug
-const statusFor = (konto) => (konto === 'sparkasse' ? 'vorlaeufig' : 'endgueltig');
+// Für diese Konten gibt es Kontoauszüge: Einträge bleiben vorläufig bis zum Abgleich
+const MIT_AUSZUG = new Set(['sparkasse', 'revolut']);
+const statusFor = (konto) => (MIT_AUSZUG.has(konto) ? 'vorlaeufig' : 'endgueltig');
 
 export function localDate(d = new Date()) {
   const mm = String(d.getMonth() + 1).padStart(2, '0');

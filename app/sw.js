@@ -30,6 +30,7 @@ const PRECACHE = [
   'js/lib/donut.js',
   'js/lib/dropbox.js',
   'js/lib/entry.js',
+  'js/lib/inbox.js',
   'js/lib/keypad.js',
   'js/lib/fx.js',
   'js/lib/fixed.js',
