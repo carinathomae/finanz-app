@@ -2,16 +2,19 @@
 
 export const SCHEMA_VERSION = 1;
 
+// Zur Auswahl stehen nur Karte und Bar. Welche Bank es war, klärt der Abgleich mit den Auszügen.
 export const KONTEN = {
-  sparkasse: 'Sparkasse',
+  karte: 'Karte',
   bar: 'Bar',
-  revolut: 'Revolut',
-  paypal: 'PayPal-Guthaben',
 };
 
-// Für diese Konten gibt es Kontoauszüge: Einträge bleiben vorläufig bis zum Abgleich
-const MIT_AUSZUG = new Set(['sparkasse', 'revolut']);
-const statusFor = (konto) => (MIT_AUSZUG.has(konto) ? 'vorlaeufig' : 'endgueltig');
+// Bankkonten in bank.json und in Einträgen aus älteren App-Versionen. Sie zählen alle als Karte.
+const BANKKONTEN = new Set(['sparkasse', 'revolut', 'paypal']);
+export const isKonto = (konto) => Object.hasOwn(KONTEN, konto) || BANKKONTEN.has(konto);
+export const zahlart = (konto) => (konto === 'bar' ? 'bar' : 'karte');
+
+// Karte bleibt vorläufig bis zum Abgleich, Bar steht auf keinem Auszug
+const statusFor = (konto) => (zahlart(konto) === 'karte' ? 'vorlaeufig' : 'endgueltig');
 
 export function localDate(d = new Date()) {
   const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -32,7 +35,7 @@ export function validateEntry(e) {
   if (!Number.isInteger(e.betragCent) || e.betragCent <= 0) errors.push('Betrag muss größer als 0 sein.');
   if (!isValidDate(e.datum)) errors.push('Datum ist ungültig.');
   if (typeof e.kategorie !== 'string' || e.kategorie === '') errors.push('Bitte eine Kategorie wählen.');
-  if (!(e.konto in KONTEN)) errors.push('Konto ist unbekannt.');
+  if (!isKonto(e.konto)) errors.push('Zahlungsart ist unbekannt.');
   if (typeof e.waehrung !== 'string' || !/^[A-Z]{3}$/.test(e.waehrung)) errors.push('Währung ist ungültig.');
   if (typeof e.kurs !== 'number' || !(e.kurs > 0)) errors.push('Kurs ist ungültig.');
   if (!Number.isInteger(e.betragEurCent) || e.betragEurCent < 0) errors.push('Euro-Betrag ist ungültig.');
@@ -50,7 +53,7 @@ function assertValid(e) {
 export function createEntry(input, { now = new Date(), id = crypto.randomUUID() } = {}) {
   const waehrung = input.waehrung ?? 'EUR';
   const kurs = waehrung === 'EUR' ? 1 : input.kurs;
-  const konto = input.konto ?? 'sparkasse';
+  const konto = input.konto ?? 'karte';
   const e = {
     id,
     schemaVersion: SCHEMA_VERSION,

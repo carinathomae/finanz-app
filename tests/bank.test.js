@@ -89,11 +89,15 @@ test('„Nicht im Auszug“ nur im Zeitraum, mit Puffer am Ende', () => {
   assert.deepEqual(missing(two), ['mitte', 'rand']);
 });
 
-test('Jedes Konto braucht seinen eigenen Auszug', () => {
-  const entries = [entry('s', '2026-11-10', 100), entry('r', '2026-11-10', 100, { konto: 'revolut' })];
-  const missing = (b) => mergeBank(entries, b).filter((e) => e.status === 'fehlt').map((e) => e.id);
-  assert.deepEqual(missing(bank()), ['s']);
-  assert.deepEqual(missing(bank({ auszuege: [{ von: '2026-11-01', bis: '2026-11-30', konto: 'revolut' }] })), ['r']);
+test('„Nicht im Auszug“ erst, wenn die Auszüge aller Banken für den Tag da sind', () => {
+  const entries = [entry('nov', '2026-11-10', 100), entry('dez', '2026-12-03', 100), entry('alt', '2026-12-03', 100, { konto: 'sparkasse' })];
+  const missing = (auszuege) => mergeBank(entries, bank({ auszuege })).filter((e) => e.status === 'fehlt').map((e) => e.id).sort();
+  const a = { konto: 'sparkasse', von: '2026-11-01', bis: '2026-12-31' };
+  assert.deepEqual(missing([a]), ['alt', 'dez', 'nov']);
+  // Zweite Bank seit Dezember dabei: November bleibt entschieden, Dezember erst mit beiden Auszügen
+  assert.deepEqual(missing([a, { konto: 'revolut', von: '2026-12-01', bis: '2026-12-05' }]), ['nov']);
+  assert.deepEqual(missing([a, { konto: 'revolut', von: '2026-12-01', bis: '2026-12-31' }]), ['alt', 'dez', 'nov']);
+  assert.deepEqual(missing([{ konto: 'revolut', von: '2026-12-01', bis: '2026-12-31' }]), ['alt', 'dez']);
 });
 
 test('Revolut: abgleichen und Buchungen aus dem Auszug mit richtigem Konto', () => {

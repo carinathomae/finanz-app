@@ -3,7 +3,7 @@
 import { el, icon, toast } from './dom.js';
 import { store } from '../app-store.js';
 import { CATEGORIES, categoryById, catStyle } from '../lib/categories.js';
-import { KONTEN, localDate } from '../lib/entry.js';
+import { KONTEN, zahlart, localDate } from '../lib/entry.js';
 import { dayLabel } from '../lib/dates.js';
 import { formatCents } from '../lib/money.js';
 import { entriesChanged } from './entry-sheet.js';
@@ -36,7 +36,7 @@ export function openBankSheet(entry) {
       el('div', { class: 'bank-sheet__info' },
         el('p', { class: 'bank-sheet__amount' }, formatCents(entry.betragEurCent)),
         el('p', { class: 'bank-sheet__name' }, entry.notiz || 'Ohne Namen'),
-        el('p', { class: 'bank-sheet__meta' }, `${dayLabel(entry.datum, localDate())} · ${KONTEN[entry.konto]} · aus Auszug`)),
+        el('p', { class: 'bank-sheet__meta' }, `${dayLabel(entry.datum, localDate())} · ${KONTEN[zahlart(entry.konto)]} · aus Auszug`)),
       el('ul', { class: 'list bank-sheet__list' }, CATEGORIES.map((c) => el('li', { class: 'more-row cat-scope', style: catStyle(c) },
         el('button', {
           class: 'more-row__pick', type: 'button', 'aria-pressed': String(c.id === current),

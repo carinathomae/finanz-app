@@ -4,7 +4,7 @@ import { el, icon, toast } from './dom.js';
 import { store } from '../app-store.js';
 import { CATEGORIES, DEFAULT_VISIBLE, categoryById, catStyle } from '../lib/categories.js';
 import { buildMemory, suggestCategory } from '../lib/suggest.js';
-import { KONTEN, createEntry, updateEntry, localDate } from '../lib/entry.js';
+import { KONTEN, zahlart, createEntry, updateEntry, localDate } from '../lib/entry.js';
 import { pressKey, bufferToCents, centsToBuffer, displayBuffer } from '../lib/keypad.js';
 import { CURRENCIES, isCurrency, resolveRate, toEurCents } from '../lib/fx.js';
 import { formatCents } from '../lib/money.js';
@@ -24,7 +24,7 @@ export const entriesChanged = () => window.dispatchEvent(new CustomEvent('entrie
 
 const BANK_INFO = {
   abgeglichen: 'Abgeglichen: Betrag und Datum in den Summen kommen vom Kontoauszug.',
-  fehlt: 'Steht nicht auf dem Kontoauszug. Stimmen Betrag und Konto?',
+  fehlt: 'Steht nicht auf dem Kontoauszug. Stimmen Betrag und Zahlungsart?',
 };
 
 /** bankStatus kommt aus dem Abgleich mit bank.json ('abgeglichen', 'fehlt') und erklärt sich über dem Betrag. */
@@ -35,7 +35,7 @@ export async function openEntrySheet(entry = null, bankStatus = null) {
     kategorie: entry ? categoryById(entry.kategorie).id : null,
     visible: await store.getSetting('sichtbareKategorien', DEFAULT_VISIBLE),
     datum: entry?.datum ?? localDate(),
-    konto: entry?.konto ?? await store.getSetting('letztesKonto', 'sparkasse'),
+    konto: zahlart(entry?.konto ?? await store.getSetting('letztesKonto', 'karte')),
     notiz: entry?.notiz ?? '',
     // true, solange die Kategorie vom Vorschlag stammt; dein eigener Tipp hat immer Vorrang
     autoKategorie: false,
@@ -221,7 +221,7 @@ export async function openEntrySheet(entry = null, bankStatus = null) {
       onclick: () => { state.buffer = pressKey(state.buffer, k); update(); },
     }, k === 'back' ? icon(BACK_ICON) : k)));
 
-  // Datum, Konto, Notiz
+  // Datum, Zahlungsart, Notiz
   const dateInput = el('input', {
     class: 'chip', type: 'date', value: state.datum, 'aria-label': 'Datum',
     onchange: (ev) => {
@@ -231,7 +231,7 @@ export async function openEntrySheet(entry = null, bankStatus = null) {
     },
   });
   const kontoSelect = el('select', {
-    class: 'chip', 'aria-label': 'Konto',
+    class: 'chip', 'aria-label': 'Zahlungsart',
     onchange: (ev) => { state.konto = ev.target.value; },
   }, Object.entries(KONTEN).map(([id, name]) => el('option', { value: id, selected: id === state.konto }, name)));
   const notizInput = el('input', {
@@ -315,7 +315,7 @@ export async function openEntrySheet(entry = null, bankStatus = null) {
     try {
       const saved = editing ? updateEntry(entry, input) : createEntry(input);
       await store.saveEntry(saved);
-      // Nur neue Ausgaben merken sich Konto und Währung (z. B. auf Reisen Revolut und Baht)
+      // Nur neue Ausgaben merken sich Zahlungsart und Währung (z. B. auf Reisen Bar und Baht)
       if (!editing) {
         await store.setSetting('letztesKonto', state.konto);
         await store.setSetting('letzteWaehrung', state.waehrung);

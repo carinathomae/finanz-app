@@ -2,7 +2,7 @@
 import { el, icon, emptyState } from './dom.js';
 import { viewEntries } from './bank-view.js';
 import { categoryById, catStyle } from '../lib/categories.js';
-import { KONTEN, localDate } from '../lib/entry.js';
+import { KONTEN, zahlart, localDate } from '../lib/entry.js';
 import { dayLabel, monthOf } from '../lib/dates.js';
 import { formatCents } from '../lib/money.js';
 import { openEntrySheet } from './entry-sheet.js';
@@ -38,7 +38,7 @@ export function entryRow(entry, today = null) {
       el('span', { class: 'entry__text' },
         el('span', { class: 'entry__title' }, entry.notiz || cat.short),
         el('span', { class: `entry__meta${entry.status === 'fehlt' ? ' is-missing' : ''}` },
-          [when, !when && entry.notiz ? cat.short : null, KONTEN[entry.konto], status, kurs].filter(Boolean).join(' · ')),
+          [when, !when && entry.notiz ? cat.short : null, KONTEN[zahlart(entry.konto)], status, kurs].filter(Boolean).join(' · ')),
       ),
       el('span', { class: 'entry__amount' },
         el('span', {}, amount),

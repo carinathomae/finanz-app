@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEntry, updateEntry, validateEntry, localDate, SCHEMA_VERSION } from '../app/js/lib/entry.js';
+import { KONTEN, zahlart, createEntry, updateEntry, validateEntry, localDate, SCHEMA_VERSION } from '../app/js/lib/entry.js';
 
 // Erfundene Testwerte
 const now = new Date(2026, 11, 18, 14, 30); // 18.12.2026 lokal
@@ -19,23 +19,26 @@ test('createEntry: Standardwerte', () => {
   assert.equal(e.waehrung, 'EUR');
   assert.equal(e.kurs, 1);
   assert.equal(e.betragEurCent, 1250);
-  assert.equal(e.konto, 'sparkasse');
+  assert.equal(e.konto, 'karte');
   assert.equal(e.status, 'vorlaeufig');
   assert.equal(e.notiz, '');
   assert.equal(e.erstellt, now.toISOString());
 });
 
-test('createEntry: Revolut ist wie Sparkasse erst vorläufig', () => {
-  const e = createEntry({ betragCent: 500, kategorie: 'sonstiges', konto: 'revolut' }, opts);
+test('createEntry: Karte ist erst vorläufig, Bar sofort endgültig', () => {
+  const e = createEntry({ betragCent: 500, kategorie: 'sonstiges', konto: 'karte' }, opts);
   assert.equal(e.status, 'vorlaeufig');
   assert.equal(updateEntry(e, { konto: 'bar' }, opts).status, 'endgueltig');
 });
 
-test('createEntry: Bar und PayPal sind sofort endgültig', () => {
-  for (const konto of ['bar', 'paypal']) {
-    const e = createEntry({ betragCent: 500, kategorie: 'sonstiges', konto }, opts);
-    assert.equal(e.status, 'endgueltig', konto);
+test('Einträge mit alten Bankkonten bleiben gültig und zählen als Karte', () => {
+  assert.deepEqual(Object.keys(KONTEN), ['karte', 'bar']);
+  for (const konto of ['sparkasse', 'revolut', 'paypal']) {
+    const e = { ...createEntry({ betragCent: 500, kategorie: 'sonstiges' }, opts), konto };
+    assert.deepEqual(validateEntry(e), [], konto);
+    assert.equal(zahlart(konto), 'karte');
   }
+  assert.equal(zahlart('bar'), 'bar');
 });
 
 test('createEntry: Fremdwährung rechnet in Euro-Cent um', () => {
@@ -52,7 +55,7 @@ test('createEntry: ungültige Einträge werfen verständliche Fehler', () => {
   assert.throws(() => createEntry({ betragCent: 0, kategorie: 'x' }, opts), /Betrag/);
   assert.throws(() => createEntry({ betragCent: 12.5, kategorie: 'x' }, opts), /Betrag/);
   assert.throws(() => createEntry({ betragCent: 100 }, opts), /Kategorie/);
-  assert.throws(() => createEntry({ betragCent: 100, kategorie: 'x', konto: 'bank' }, opts), /Konto/);
+  assert.throws(() => createEntry({ betragCent: 100, kategorie: 'x', konto: 'bank' }, opts), /Zahlungsart/);
   assert.throws(() => createEntry({ betragCent: 100, kategorie: 'x', datum: '18.12.2026' }, opts), /Datum/);
   assert.throws(() => createEntry({ betragCent: 100, kategorie: 'x', waehrung: 'euro' }, opts), /Währung/);
   assert.throws(() => createEntry({ betragCent: 100, kategorie: 'x', waehrung: 'THB', kurs: 0 }, opts), /Kurs/);
