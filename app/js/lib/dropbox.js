@@ -1,4 +1,5 @@
-// Anmeldung bei Dropbox: PKCE ohne geheimes Passwort, der Code wird von Hand eingefügt.
+// Dropbox: Anmeldung und Dateien.
+// Anmeldung per PKCE ohne geheimes Passwort, der Code wird von Hand eingefügt.
 // Der App key ist öffentlich (steht in jeder Anmelde-Adresse). Token liegen nur im Speicher des Geräts.
 
 export const APP_KEY = 'v08fot90g0p4p60';
@@ -8,9 +9,12 @@ export const PENDING_KEY = 'dropboxAnmeldung'; // { verifier }, überlebt den We
 const AUTHORIZE_URL = 'https://www.dropbox.com/oauth2/authorize';
 const TOKEN_URL = 'https://api.dropboxapi.com/oauth2/token';
 const REVOKE_URL = 'https://api.dropboxapi.com/2/auth/token/revoke';
+const API_URL = 'https://api.dropboxapi.com/2/files/';
+const CONTENT_URL = 'https://content.dropboxapi.com/2/files/';
+const TIMEOUT_MS = 30_000;
 const EARLY_MS = 5 * 60_000; // Token schon 5 Minuten vor Ablauf erneuern
 
-/** art: 'getrennt' | 'neu-verbinden' | 'code' | 'offline' | 'server' */
+/** art: 'getrennt' | 'neu-verbinden' | 'code' | 'offline' | 'server' | 'rechte' | 'voll' | 'kaputt' | 'version' */
 export class DropboxError extends Error {
   constructor(art, message) {
     super(message);
@@ -34,7 +38,9 @@ export function createDropbox({ store, fetch = (...a) => globalThis.fetch(...a),
   async function requestToken(params) {
     let res;
     try {
-      res = await fetch(TOKEN_URL, { method: 'POST', body: new URLSearchParams({ ...params, client_id: appKey }) });
+      res = await fetch(TOKEN_URL, {
+        method: 'POST', signal: AbortSignal.timeout(TIMEOUT_MS), body: new URLSearchParams({ ...params, client_id: appKey }),
+      });
     } catch {
       throw new DropboxError('offline', 'Dropbox ist gerade nicht erreichbar. Bist du online?');
     }
@@ -63,7 +69,75 @@ export function createDropbox({ store, fetch = (...a) => globalThis.fetch(...a),
     }
   }
 
+  const unexpected = () => new DropboxError('server', 'Dropbox antwortet gerade nicht richtig.');
+
+  /** Aufruf mit Zugangstoken. Gibt { res } zurück oder { problem } bei Antwort 409. */
+  async function call(dbx, url, { headers, body }) {
+    for (const force of [false, true]) {
+      const token = await dbx.accessToken({ force });
+      let res;
+      let text = '';
+      try {
+        res = await fetch(url, {
+          method: 'POST', body, signal: AbortSignal.timeout(TIMEOUT_MS),
+          headers: { ...headers, Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) text = await res.text();
+      } catch {
+        throw new DropboxError('offline', 'Dropbox ist gerade nicht erreichbar.');
+      }
+      if (res.ok) return { res };
+      if (text.includes('missing_scope')) {
+        throw new DropboxError('rechte', 'Der Dropbox-App fehlt das Recht, Dateien zu lesen oder zu schreiben.');
+      }
+      if (text.includes('insufficient_space')) throw new DropboxError('voll', 'Deine Dropbox ist voll.');
+      if (res.status === 409) return { problem: text };
+      if (res.status !== 401) break;
+    }
+    throw unexpected();
+  }
+
   return {
+    /** Aktuelle Revision einer Datei, null wenn es sie nicht gibt. */
+    async fileRev(path) {
+      const { res, problem } = await call(this, `${API_URL}get_metadata`, {
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }),
+      });
+      if (problem?.includes('not_found')) return null;
+      if (problem) throw unexpected();
+      const { rev } = await res.json();
+      if (!rev) throw unexpected();
+      return rev;
+    },
+
+    /** Inhalt genau dieser Revision als Text. */
+    async readRev(rev) {
+      const { res, problem } = await call(this, `${CONTENT_URL}download`, {
+        headers: { 'Dropbox-API-Arg': JSON.stringify({ path: `rev:${rev}` }) },
+      });
+      if (problem) throw unexpected();
+      try {
+        return await res.text();
+      } catch {
+        throw new DropboxError('offline', 'Dropbox ist gerade nicht erreichbar.');
+      }
+    },
+
+    /** Schreibt nur, wenn die Datei noch Revision rev hat (null: es gibt sie noch nicht). Neue Revision oder null bei Konflikt. */
+    async upload(path, text, rev) {
+      const mode = rev ? { '.tag': 'update', update: rev } : 'add';
+      const { res, problem } = await call(this, `${CONTENT_URL}upload`, {
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'Dropbox-API-Arg': JSON.stringify({ path, mode, autorename: false, mute: true }),
+        },
+        body: text,
+      });
+      if (problem?.includes('conflict')) return null;
+      if (problem) throw unexpected();
+      return (await res.json()).rev;
+    },
+
     /** 'getrennt' | 'verbunden' | 'abgelaufen' */
     async status() {
       const auth = await store.getSetting(AUTH_KEY);

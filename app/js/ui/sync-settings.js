@@ -1,9 +1,7 @@
 // Einstellungen > Dropbox: verbinden (Code einfügen), neu verbinden, trennen.
 import { el, toast } from './dom.js';
-import { store } from '../app-store.js';
-import { createDropbox } from '../lib/dropbox.js';
-
-export const dropbox = createDropbox({ store });
+import { syncText } from '../lib/sync.js';
+import { dropbox, syncNow, syncStatus, disconnectDropbox } from './sync.js';
 
 const actionRow = (label, hint, onclick) =>
   el('button', { class: 'list__row list__row--action', type: 'button', onclick },
@@ -15,15 +13,18 @@ export async function dropboxCard(rerender) {
     el('div', { class: 'card' }, el('ul', { class: 'list' }, rows.map((r) => el('li', {}, r))));
 
   if (status === 'verbunden') {
-    return listCard(
-      el('div', { class: 'list__row' }, el('span', {}, 'Dropbox'), el('span', { class: 'list__hint' }, 'verbunden')),
-      actionRow('Verbindung', 'trennen', async () => {
+    const sync = await syncStatus();
+    const card = listCard(
+      actionRow('Zuletzt gesichert', syncText(sync), () => syncNow()),
+      actionRow('Dropbox verbunden', 'trennen', async () => {
         if (!confirm('Dropbox trennen? Deine Einträge bleiben auf dem iPhone.')) return;
-        const revoked = await dropbox.disconnect();
+        const revoked = await disconnectDropbox();
         toast(revoked ? 'Dropbox getrennt' : 'Vom Gerät getrennt');
         rerender();
       }),
     );
+    if (sync.phase === 'fehler') card.append(el('p', { class: 'connect__error', role: 'alert' }, sync.message));
+    return card;
   }
 
   if (!(await dropbox.isPending())) {
@@ -51,6 +52,7 @@ export async function dropboxCard(rerender) {
         await dropbox.finish(input.value);
         toast('Dropbox verbunden');
         rerender();
+        syncNow();
       } catch (err) {
         error.textContent = err.art ? err.message : 'Das hat nicht geklappt. Versuch es noch einmal.';
         submit.disabled = false;

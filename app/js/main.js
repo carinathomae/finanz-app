@@ -8,6 +8,7 @@ import { renderReports, renderSettings } from './ui/views.js';
 import { renderFixed } from './ui/fixed.js';
 import { setupUpdates } from './ui/update.js';
 import { setupFxSync } from './ui/fx-sync.js';
+import { setupSync } from './ui/sync.js';
 
 // Offline-Betrieb zuerst, unabhängig davon, ob der Rest gleich klappt
 setupUpdates();
@@ -52,5 +53,8 @@ const router = startRouter({
 
 // Nach Speichern, Ändern oder Löschen die aktuelle Ansicht neu zeichnen
 window.addEventListener('entries-changed', () => router.refresh());
+
+// Sicherung nach Dropbox, falls verbunden
+setupSync();
 
 document.getElementById('add-btn').addEventListener('click', () => openEntrySheet());

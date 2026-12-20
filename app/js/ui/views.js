@@ -54,6 +54,9 @@ export function renderSettings(root) {
   const dropboxSlot = el('div', {});
   const fillDropbox = async () => dropboxSlot.replaceChildren(await dropboxCard(fillDropbox));
   fillDropbox();
+  // Stand der Sicherung live zeigen, solange diese Seite offen ist
+  const onSync = () => (dropboxSlot.isConnected ? fillDropbox() : window.removeEventListener('sync-status', onSync));
+  window.addEventListener('sync-status', onSync);
 
   // Anzeigewährung: Euro bleibt die Rechenwährung, die gewählte erscheint zusätzlich in der Übersicht
   const displaySelect = el('select', {
