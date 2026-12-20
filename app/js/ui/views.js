@@ -4,6 +4,7 @@ import { store } from '../app-store.js';
 import { buildExport } from '../lib/aggregate.js';
 import { localDate } from '../lib/entry.js';
 import { budgetCard } from './budget-settings.js';
+import { dropboxCard } from './sync-settings.js';
 import { CURRENCIES } from '../lib/fx.js';
 import { DISPLAY_KEY, refreshDisplayRate } from './fx-sync.js';
 
@@ -37,8 +38,6 @@ export function renderReports(root) {
 }
 
 export function renderSettings(root) {
-  const row = (label, hint) =>
-    el('li', {}, el('div', { class: 'list__row' }, el('span', {}, label), el('span', { class: 'list__hint' }, hint)));
   const actionRow = (label, hint, onclick) =>
     el('li', {}, el('button', { class: 'list__row list__row--action', type: 'button', onclick },
       el('span', {}, label), el('span', { class: 'list__hint' }, hint)));
@@ -51,6 +50,10 @@ export function renderSettings(root) {
     window.scrollTo(0, scrollY);
   };
   fillBudgets();
+
+  const dropboxSlot = el('div', {});
+  const fillDropbox = async () => dropboxSlot.replaceChildren(await dropboxCard(fillDropbox));
+  fillDropbox();
 
   // Anzeigewährung: Euro bleibt die Rechenwährung, die gewählte erscheint zusätzlich in der Übersicht
   const displaySelect = el('select', {
@@ -70,11 +73,12 @@ export function renderSettings(root) {
     el('div', { class: 'stack' },
       el('p', { class: 'section-title' }, 'Budgets'),
       budgetSlot,
+      el('p', { class: 'section-title' }, 'Sicherung'),
+      dropboxSlot,
       el('p', { class: 'section-title' }, 'Allgemein'),
       el('div', { class: 'card' },
         el('ul', { class: 'list' },
           el('li', {}, el('label', { class: 'list__row' }, el('span', {}, 'Anzeigewährung'), displaySelect)),
-          row('Dropbox', 'nicht verbunden'),
           actionRow('Daten exportieren', 'als Datei sichern', exportData),
         ),
       ),

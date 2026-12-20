@@ -964,3 +964,12 @@ select.chip option { color: #1C1830; background: #FFFFFF; }
 .fix-link__value { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fix-link__chev { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: var(--cream); }
 .fix-link__chev svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Einstellungen: Dropbox verbinden */
+.connect { display: grid; gap: 12px; padding: 8px 0; }
+.connect__step { margin: 0; font-size: 15px; line-height: 1.4; }
+.connect__open { display: grid; place-items: center; background: var(--key-bg); color: var(--text); text-decoration: none; }
+.connect__code { background: var(--bg); }
+.connect__error { margin: 0; font-size: 14px; color: var(--bad); }
+.connect__error:empty { display: none; }
+.connect__actions { display: flex; gap: 8px; }

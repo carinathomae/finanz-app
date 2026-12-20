@@ -81,6 +81,7 @@ export function createStore(backend) {
       return value === undefined ? fallback : value;
     },
     setSetting: (key, value) => backend.put('settings', key, value),
+    deleteSetting: (key) => backend.delete('settings', key),
 
     getFile: (key) => backend.get('files', key),
     setFile: (key, blob) => backend.put('files', key, blob),
