@@ -6,6 +6,7 @@ import { KONTEN, localDate } from '../lib/entry.js';
 import { dayLabel, monthOf } from '../lib/dates.js';
 import { formatCents } from '../lib/money.js';
 import { openEntrySheet } from './entry-sheet.js';
+import { openBankSheet } from './bank-sheet.js';
 
 const STATUS_TEXT = {
   vorlaeufig: 'vorläufig',
@@ -25,16 +26,13 @@ export function entryRow(entry, today = null) {
   const amount = formatCents(entry.betragCent, entry.waehrung);
   const eur = foreign ? `≈ ${formatCents(entry.betragEurCent)}` : null;
   const kurs = foreign && entry.kursVorlaeufig ? 'Kurs vorläufig' : null;
-  // Buchungen aus dem Auszug gehören der Bank: anzeigen, aber nicht bearbeiten
-  const editable = entry.status !== 'auszug';
+  // Buchungen aus dem Auszug gehören der Bank: nur die Kategorie lässt sich ändern
+  const fromBank = entry.status === 'auszug';
   return el('li', {},
-    el(editable ? 'button' : 'div', {
-      class: 'entry cat-scope', style: catStyle(cat),
-      ...(editable && {
-        type: 'button',
-        'aria-label': `${[entry.notiz || cat.name, amount, eur, kurs, status].filter(Boolean).join(', ')}, bearbeiten`,
-        onclick: () => openEntrySheet(entry.original ?? entry, entry.status),
-      }),
+    el('button', {
+      class: 'entry cat-scope', type: 'button', style: catStyle(cat),
+      'aria-label': `${[entry.notiz || cat.name, amount, eur, kurs, status].filter(Boolean).join(', ')}, ${fromBank ? 'Kategorie ändern' : 'bearbeiten'}`,
+      onclick: () => (fromBank ? openBankSheet(entry) : openEntrySheet(entry.original ?? entry, entry.status)),
     },
       el('span', { class: 'cat-icon' }, icon(cat.icon)),
       el('span', { class: 'entry__text' },

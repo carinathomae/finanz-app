@@ -2,11 +2,14 @@
 // Beide „Backends“ haben dieselben Funktionen: get, put, delete, getAll und update (lesen und schreiben in einem Zug).
 
 import { validateEntry } from './entry.js';
+import { CATEGORIES } from './categories.js';
 
 const STORES = ['entries', 'settings', 'files'];
 
 // Diese Einstellungen wandern mit in die Dropbox-Sicherung. Ihre Änderungszeit steht unter „zeit:<name>“.
 export const SYNC_SETTINGS = ['budgets', 'sichtbareKategorien', 'anzeigeWaehrung', 'fixkostenBestaetigt'];
+// Geänderte Kategorien von Bankbuchungen: { [bankId]: { kategorie, geaendert } }
+const CORRECTIONS_KEY = 'korrekturen';
 const timeKey = (key) => `zeit:${key}`;
 
 const clone = (v) => (v === undefined || v instanceof Blob ? v : structuredClone(v));
@@ -114,16 +117,33 @@ export function createStore(backend, { onChange = () => {}, now = () => new Date
       await backend.put('settings', timeKey(key), now().toISOString());
       onChange();
     },
+    corrections: async () => (await backend.get('settings', CORRECTIONS_KEY)) ?? {},
+    async setCorrection(bankId, kategorie) {
+      if (!CATEGORIES.some((c) => c.id === kategorie)) throw new Error('Diese Kategorie gibt es nicht.');
+      await backend.update('settings', CORRECTIONS_KEY, (all) => ({ ...all, [bankId]: { kategorie, geaendert: now().toISOString() } }));
+      onChange();
+    },
+    /** Korrekturen aus der Dropbox übernehmen, je Buchung gewinnt die neuere. true = hier hat sich etwas geändert. */
+    async mergeCorrections(remote) {
+      let changed = false;
+      await backend.update('settings', CORRECTIONS_KEY, (local = {}) => {
+        const newer = Object.entries(remote).filter(([id, r]) => !local[id] || r.geaendert > local[id].geaendert);
+        changed = newer.length > 0;
+        return { ...local, ...Object.fromEntries(newer) };
+      });
+      return changed;
+    },
+
     deleteSetting: (key) => backend.delete('settings', key),
 
-    /** Alles für app.json: Einträge samt Löschmarkierungen und Einstellungen mit Änderungszeit. */
+    /** Alles für app.json: Einträge samt Löschmarkierungen, Einstellungen mit Änderungszeit und Korrekturen. */
     async snapshot() {
       const einstellungen = {};
       for (const key of SYNC_SETTINGS) {
         const wert = await backend.get('settings', key);
         if (wert !== undefined) einstellungen[key] = { wert, geaendert: (await backend.get('settings', timeKey(key))) ?? '' };
       }
-      return { eintraege: await backend.getAll('entries'), einstellungen };
+      return { eintraege: await backend.getAll('entries'), einstellungen, korrekturen: await this.corrections() };
     },
     /** Eintrag aus der Dropbox übernehmen, wenn er neuer ist. true = hier hat sich etwas geändert. */
     async mergeEntry(remote) {

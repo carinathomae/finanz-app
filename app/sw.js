@@ -38,6 +38,7 @@ const PRECACHE = [
   'js/lib/store.js',
   'js/lib/suggest.js',
   'js/lib/sync.js',
+  'js/ui/bank-sheet.js',
   'js/ui/bank-view.js',
   'js/ui/budget-settings.js',
   'js/ui/budget-view.js',

@@ -55,14 +55,15 @@ function matched(entry, b) {
   };
 }
 
-const fromBank = (b) => ({
+const fromBank = (b, korrekturen) => ({
   id: `bank:${b.id}`,
+  bankId: b.id,
   datum: b.datum,
   betragCent: b.betragCent,
   waehrung: 'EUR',
   kurs: 1,
   betragEurCent: b.betragCent,
-  kategorie: categoryById(b.kategorie).id,
+  kategorie: categoryById(korrekturen[b.id]?.kategorie ?? b.kategorie).id,
   konto: kontoOf(b),
   notiz: (b.gegenpartei || b.zweck || '').trim(),
   status: 'auszug',
@@ -74,8 +75,9 @@ const fromBank = (b) => ({
  * 'abgeglichen' (steht auch auf dem Auszug), 'auszug' (nur auf dem Auszug),
  * 'fehlt' (vorläufiger Eintrag im Zeitraum eines Auszugs desselben Kontos, aber ohne Buchung), sonst wie gespeichert.
  * Einnahmen, Fixkosten und Umbuchungen zählen nie, auch nicht wenn ein Eintrag dazu gehört.
+ * korrekturen: in der App geänderte Kategorien von Buchungen ohne eigenen Eintrag.
  */
-export function mergeBank(entries, bank) {
+export function mergeBank(entries, bank, korrekturen = {}) {
   const bookings = new Map((bank?.buchungen ?? []).map((b) => [b.id, b]));
   const known = new Set(entries.map((e) => e.id));
   const pairs = new Map(); // Eintrag → Buchung, jede höchstens einmal
@@ -97,7 +99,7 @@ export function mergeBank(entries, bank) {
     if (!b) own.push(missing(e) ? { ...e, status: 'fehlt', original: e } : e);
     else if (b.art === 'ausgabe') own.push(matched(e, b));
   }
-  const rest = [...bookings.values()].filter((b) => b.art === 'ausgabe' && !used.has(b.id)).map(fromBank);
+  const rest = [...bookings.values()].filter((b) => b.art === 'ausgabe' && !used.has(b.id)).map((b) => fromBank(b, korrekturen));
   return [...own, ...rest].sort(byNewest);
 }
 

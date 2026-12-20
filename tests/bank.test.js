@@ -133,3 +133,10 @@ test('Sync: neue Datei wird übernommen, fehlende und kaputte lassen den alten S
   assert.equal(await run(), false);
   assert.equal((await store.getSetting(BANK_KEY)).stand, '2026-11-30');
 });
+
+test('Korrektur ändert nur die Kategorie der Bankbuchung, nicht Betrag oder Summe', () => {
+  const b = bank({ buchungen: [booking('b1', '2026-11-07', 1234), booking('b2', '2026-11-08', 500)] });
+  const list = mergeBank([], b, { b1: { kategorie: 'fun', geaendert: 'x' }, weg: { kategorie: 'alltag', geaendert: 'x' } });
+  assert.deepEqual(list.map((e) => [e.bankId, e.kategorie, e.betragEurCent]), [['b2', 'shopping', 500], ['b1', 'fun', 1234]]);
+  assert.equal(total(list), total(mergeBank([], b)));
+});

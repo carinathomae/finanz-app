@@ -10,13 +10,14 @@ export const SYNC_KEY = 'sync'; // { rev, hash, zuletzt }
 const broken = () => new DropboxError('kaputt', 'app.json in der Dropbox ist nicht lesbar. Es wurde nichts überschrieben.');
 
 /** Inhalt ohne Zeitstempel der Datei, in fester Reihenfolge, damit gleiche Daten gleich aussehen. */
-function content({ eintraege, einstellungen }) {
+function content({ eintraege, einstellungen, korrekturen = {} }) {
   const settings = {};
   for (const key of SYNC_SETTINGS) if (einstellungen[key]) settings[key] = einstellungen[key];
   return {
     eintraege: [...eintraege].sort((a, b) => (a.id < b.id ? -1 : 1)),
     einstellungen: settings,
-    korrekturen: {},
+    korrekturen: Object.fromEntries(Object.keys(korrekturen).sort()
+      .map((id) => [id, { kategorie: korrekturen[id].kategorie, geaendert: korrekturen[id].geaendert }])),
   };
 }
 
@@ -37,7 +38,10 @@ export function parseAppFile(text) {
   if (doc?.schemaVersion !== SCHEMA_VERSION || !Array.isArray(doc.eintraege) || !doc.eintraege.every(okEntry)) throw broken();
   const einstellungen = doc.einstellungen ?? {};
   if (!Object.values(einstellungen).every((s) => s && typeof s === 'object' && 'wert' in s)) throw broken();
-  return content({ eintraege: doc.eintraege, einstellungen });
+  const korrekturen = doc.korrekturen ?? {};
+  if (typeof korrekturen !== 'object' || Array.isArray(korrekturen)
+    || !Object.values(korrekturen).every((k) => typeof k?.kategorie === 'string' && typeof k.geaendert === 'string')) throw broken();
+  return content({ eintraege: doc.eintraege, einstellungen, korrekturen });
 }
 
 /** Einmal abgleichen. Gibt { geaendert } zurück: true, wenn aus der Dropbox etwas Neues kam. */
@@ -51,6 +55,7 @@ export async function syncOnce({ store, dropbox, now = () => new Date() }) {
       const remote = parseAppFile(await dropbox.readRev(rev));
       for (const e of remote.eintraege) changed = (await store.mergeEntry(e)) || changed;
       for (const [key, s] of Object.entries(remote.einstellungen)) changed = (await store.mergeSetting(key, s)) || changed;
+      changed = (await store.mergeCorrections(remote.korrekturen)) || changed;
       knownRev = rev;
       knownHash = await hashOf(remote);
     }

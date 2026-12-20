@@ -202,3 +202,30 @@ test('Statustext', () => {
   assert.equal(syncText({ phase: 'bereit', zuletzt: new Date(2026, 11, 20, 14, 5).toISOString() }, now), 'heute, 14:05');
   assert.equal(syncText({ phase: 'bereit', zuletzt: new Date(2026, 11, 19, 9, 5).toISOString() }, now), '19.12.2026, 09:05');
 });
+
+test('Korrekturen: stehen in app.json, die neuere gewinnt, unbekannte Kategorien werden abgelehnt', async () => {
+  const box = fakeDropbox();
+  const a = await device(box);
+  const b = await device(box);
+  a.clock.min = 1;
+  await a.store.setCorrection('b1', 'fun');
+  await a.store.setCorrection('b2', 'alltag');
+  await a.sync();
+  assert.deepEqual(box.doc().korrekturen.b1, { kategorie: 'fun', geaendert: at(1).toISOString() });
+  assert.equal((await b.sync()).geaendert, true);
+  b.clock.min = 2;
+  await b.store.setCorrection('b1', 'ausgehen');
+  await b.sync();
+  a.clock.min = 3;
+  await a.sync();
+  assert.equal((await a.store.corrections()).b1.kategorie, 'ausgehen');
+  assert.equal((await a.store.corrections()).b2.kategorie, 'alltag');
+  assert.equal((await a.sync()).geaendert, false);
+  await assert.rejects(a.store.setCorrection('b1', 'quatsch'), /gibt es nicht/);
+});
+
+test('Alte app.json ohne Korrekturen geht weiter, kaputte Korrekturen brechen ab', () => {
+  const doc = { schemaVersion: 1, eintraege: [], einstellungen: {} };
+  assert.deepEqual(parseAppFile(JSON.stringify(doc)).korrekturen, {});
+  assert.throws(() => parseAppFile(JSON.stringify({ ...doc, korrekturen: { b1: 'fun' } })), /nicht lesbar/);
+});

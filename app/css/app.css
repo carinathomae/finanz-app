@@ -992,3 +992,12 @@ select.chip option { color: #1C1830; background: #FFFFFF; }
 .upload-row { position: relative; cursor: pointer; }
 .upload-row:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 .upload-note { margin: 0; padding: 4px 0 8px; font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+
+/* Kategorie einer Bankbuchung ändern */
+.bank-sheet__info { display: grid; gap: 2px; padding: 4px 2px 6px; }
+.bank-sheet__info p { margin: 0; overflow-wrap: anywhere; }
+.bank-sheet__amount { font-size: 34px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.1; }
+.bank-sheet__name { font-size: 16px; }
+.bank-sheet__meta { font-size: 14px; color: var(--text-2); }
+.bank-sheet__list { padding: 0 12px; border-radius: 20px; background: var(--panel-bg); }
+.bank-sheet__list > li:last-child { border-bottom: 0; }
