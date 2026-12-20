@@ -1,5 +1,5 @@
-// Reports (noch leer) und Einstellungen. Fixkosten stehen in fixed.js.
-import { el, emptyState, toast } from './dom.js';
+// Einstellungen. Reports stehen in reports.js, Fixkosten in fixed.js.
+import { el, toast } from './dom.js';
 import { store } from '../app-store.js';
 import { buildExport } from '../lib/aggregate.js';
 import { localDate } from '../lib/entry.js';
@@ -7,10 +7,6 @@ import { budgetCard } from './budget-settings.js';
 import { dropboxCard } from './sync-settings.js';
 import { CURRENCIES } from '../lib/fx.js';
 import { DISPLAY_KEY, refreshDisplayRate } from './fx-sync.js';
-
-const ICONS = {
-  chart: ['M4 20V10M10 20V4M16 20v-7M22 20H2'],
-};
 
 /** Alle Einträge als JSON-Datei speichern (auf dem iPhone: „In Dateien sichern“). */
 async function exportData() {
@@ -23,18 +19,6 @@ async function exportData() {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
   toast(`${data.anzahl} ${data.anzahl === 1 ? 'Eintrag' : 'Einträge'} exportiert`);
-}
-
-export function renderReports(root) {
-  root.append(
-    el('div', { class: 'card' },
-      emptyState({
-        iconPaths: ICONS.chart,
-        title: 'Noch keine Reports',
-        text: 'Nach dem ersten Abgleich mit deinem Kontoauszug findest du hier eine Karte pro Monat.',
-      }),
-    ),
-  );
 }
 
 export function renderSettings(root) {
