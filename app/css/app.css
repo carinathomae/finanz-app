@@ -973,3 +973,19 @@ select.chip option { color: #1C1830; background: #FFFFFF; }
 .connect__error { margin: 0; font-size: 14px; color: var(--bad); }
 .connect__error:empty { display: none; }
 .connect__actions { display: flex; gap: 8px; }
+
+/* Abgleich mit dem Kontoauszug */
+.entry__meta.is-missing { color: var(--bad); font-weight: 600; }
+.sheet__bank {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: #FFF3BF;
+  color: var(--ink);
+  font-size: 14px;
+}
+.sheet__bank p { margin: 0; }
+.sheet__bank-keep { flex: none; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--ink); color: var(--cream); font-weight: 600; }

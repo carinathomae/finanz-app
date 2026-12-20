@@ -14,6 +14,7 @@ import { BUDGET_KEY } from './budget-settings.js';
 import { meter, restLine, hintBar, dayChart } from './budget-view.js';
 import { donutChart } from './donut.js';
 import { entryRow } from './list.js';
+import { viewEntries } from './bank-view.js';
 import { fixedCard } from './fixed.js';
 
 const PREV = ['M15 5l-7 7 7 7'];
@@ -70,7 +71,7 @@ function categoryEntries(entries, month, kategorie, today) {
 export async function renderOverview(root) {
   const today = localDate();
   const current = monthOf(today);
-  const entries = await store.allEntries();
+  const entries = await viewEntries();
   const earliest = firstMonth(entries, current);
 
   if (!selectedMonth || selectedMonth > current || selectedMonth < earliest) selectedMonth = current;

@@ -14,7 +14,7 @@ const CONTENT_URL = 'https://content.dropboxapi.com/2/files/';
 const TIMEOUT_MS = 30_000;
 const EARLY_MS = 5 * 60_000; // Token schon 5 Minuten vor Ablauf erneuern
 
-/** art: 'getrennt' | 'neu-verbinden' | 'code' | 'offline' | 'server' | 'rechte' | 'voll' | 'kaputt' | 'version' */
+/** art: 'getrennt' | 'neu-verbinden' | 'code' | 'offline' | 'server' | 'rechte' | 'voll' | 'kaputt' | 'version' | 'bank' */
 export class DropboxError extends Error {
   constructor(art, message) {
     super(message);

@@ -1,6 +1,6 @@
 // Buchungsliste: Einträge des Monats, nach Tagen gruppiert, neueste oben.
 import { el, icon, emptyState } from './dom.js';
-import { store } from '../app-store.js';
+import { viewEntries } from './bank-view.js';
 import { categoryById, catStyle } from '../lib/categories.js';
 import { KONTEN, localDate } from '../lib/entry.js';
 import { dayLabel, monthOf } from '../lib/dates.js';
@@ -11,6 +11,8 @@ const STATUS_TEXT = {
   vorlaeufig: 'vorläufig',
   endgueltig: null,
   abgeglichen: 'abgeglichen',
+  auszug: 'aus Auszug',
+  fehlt: 'nicht im Auszug gefunden, prüfen?',
 };
 
 /** Eine Buchungszeile. Mit `today` steht das Datum vorne in der zweiten Zeile (für gefilterte Listen). */
@@ -23,16 +25,21 @@ export function entryRow(entry, today = null) {
   const amount = formatCents(entry.betragCent, entry.waehrung);
   const eur = foreign ? `≈ ${formatCents(entry.betragEurCent)}` : null;
   const kurs = foreign && entry.kursVorlaeufig ? 'Kurs vorläufig' : null;
+  // Buchungen aus dem Auszug gehören der Bank: anzeigen, aber nicht bearbeiten
+  const editable = entry.status !== 'auszug';
   return el('li', {},
-    el('button', {
-      class: 'entry cat-scope', type: 'button', style: catStyle(cat),
-      'aria-label': `${entry.notiz || cat.name}, ${[amount, eur, kurs].filter(Boolean).join(', ')}, bearbeiten`,
-      onclick: () => openEntrySheet(entry),
+    el(editable ? 'button' : 'div', {
+      class: 'entry cat-scope', style: catStyle(cat),
+      ...(editable && {
+        type: 'button',
+        'aria-label': `${[entry.notiz || cat.name, amount, eur, kurs, status].filter(Boolean).join(', ')}, bearbeiten`,
+        onclick: () => openEntrySheet(entry.original ?? entry, entry.status),
+      }),
     },
       el('span', { class: 'cat-icon' }, icon(cat.icon)),
       el('span', { class: 'entry__text' },
         el('span', { class: 'entry__title' }, entry.notiz || cat.short),
-        el('span', { class: 'entry__meta' },
+        el('span', { class: `entry__meta${entry.status === 'fehlt' ? ' is-missing' : ''}` },
           [when, !when && entry.notiz ? cat.short : null, KONTEN[entry.konto], status, kurs].filter(Boolean).join(' · ')),
       ),
       el('span', { class: 'entry__amount' },
@@ -43,13 +50,13 @@ export function entryRow(entry, today = null) {
 
 export async function renderEntries(root) {
   const today = localDate();
-  const entries = await store.entriesForMonth(monthOf(today));
+  const entries = (await viewEntries()).filter((e) => monthOf(e.datum) === monthOf(today));
 
   if (entries.length === 0) {
     root.append(el('div', { class: 'card' }, emptyState({
       iconPaths: ['M8 6h13M8 12h13M8 18h13', 'M3 6h.01M3 12h.01M3 18h.01'],
       title: 'Noch keine Buchungen',
-      text: 'Alles, was du einträgst, landet hier. Später kommen die Buchungen aus deinem Kontoauszug dazu.',
+      text: 'Alles, was du einträgst, landet hier. Nach einem Abgleich kommen Buchungen aus deinem Kontoauszug dazu.',
     })));
     return;
   }

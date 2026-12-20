@@ -3,9 +3,9 @@ import { el, icon, emptyState, toast } from './dom.js';
 import { store } from '../app-store.js';
 import { formatCents } from '../lib/money.js';
 import { RHYTHMEN, fixedOverview, confirmChange } from '../lib/fixed.js';
+import { BANK_KEY } from '../lib/bank.js';
 
-// bank.json legt später der Dropbox-Sync hier ab; Bestätigungen bleiben auf dem iPhone
-export const BANK_KEY = 'bank';
+// bank.json legt der Dropbox-Sync im Speicher ab, Bestätigungen gehören zu den eigenen Einstellungen
 export const CONFIRMED_KEY = 'fixkostenBestaetigt';
 
 const CALENDAR = ['M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M3 10h18M8 3v4M16 3v4'];

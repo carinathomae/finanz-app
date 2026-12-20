@@ -22,7 +22,13 @@ const formatRate = (kurs) => kurs.toLocaleString('de-DE', { maximumSignificantDi
 
 export const entriesChanged = () => window.dispatchEvent(new CustomEvent('entries-changed'));
 
-export async function openEntrySheet(entry = null) {
+const BANK_INFO = {
+  abgeglichen: 'Abgeglichen: Betrag und Datum in den Summen kommen vom Kontoauszug.',
+  fehlt: 'Steht nicht auf dem Kontoauszug. Stimmen Betrag und Konto?',
+};
+
+/** bankStatus kommt aus dem Abgleich mit bank.json ('abgeglichen', 'fehlt') und erklärt sich über dem Betrag. */
+export async function openEntrySheet(entry = null, bankStatus = null) {
   const editing = Boolean(entry);
   const state = {
     buffer: editing ? centsToBuffer(entry.betragCent) : '',
@@ -251,6 +257,18 @@ export async function openEntrySheet(entry = null) {
     },
   }, 'Löschen');
 
+  const bankInfo = editing && BANK_INFO[bankStatus] && el('div', { class: 'sheet__bank' },
+    el('p', {}, BANK_INFO[bankStatus]),
+    bankStatus === 'fehlt' && el('button', {
+      class: 'sheet__bank-keep', type: 'button',
+      onclick: async () => {
+        await store.saveEntry(updateEntry(entry, { geprueft: true }));
+        close();
+        toast('Bleibt so');
+        entriesChanged();
+      },
+    }, 'So behalten'));
+
   const dialog = el('dialog', { class: 'sheet', 'aria-label': editing ? 'Ausgabe bearbeiten' : 'Neue Ausgabe' },
     el('div', { class: 'sheet__inner' },
       el('div', { class: 'sheet__head' },
@@ -262,6 +280,7 @@ export async function openEntrySheet(entry = null) {
       ),
       // Alles auf einen Screen: die Kategorienliste legt sich über den Rest statt ihn nach unten zu schieben
       el('div', { class: 'sheet__body' },
+        bankInfo,
         el('div', { class: 'sheet__money' },
           el('p', { class: 'sheet__amount' }, amountValue, currencyPicker),
           fxLine),

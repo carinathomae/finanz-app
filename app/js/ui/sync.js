@@ -2,6 +2,7 @@
 import { store } from '../app-store.js';
 import { createDropbox } from '../lib/dropbox.js';
 import { syncOnce, SYNC_KEY } from '../lib/sync.js';
+import { syncBank, BANK_REV_KEY } from '../lib/bank.js';
 
 const AFTER_CHANGE_MS = 1500; // mehrere Änderungen kurz hintereinander gemeinsam hochladen
 const RETRY_MS = 60_000;
@@ -34,8 +35,10 @@ async function run() {
   announce('laeuft');
   try {
     const { geaendert } = await syncOnce({ store, dropbox });
-    announce('bereit');
     if (geaendert) window.dispatchEvent(new CustomEvent('entries-changed'));
+    // Erst die eigene Sicherung, dann die Bankdaten: eine kaputte bank.json hält die Sicherung nie auf
+    if (await syncBank({ store, dropbox })) window.dispatchEvent(new CustomEvent('entries-changed'));
+    announce('bereit');
   } catch (err) {
     if (err.art === 'getrennt' || err.art === 'neu-verbinden') {
       announce('bereit');
@@ -72,6 +75,7 @@ function schedule(ms) {
 export async function disconnectDropbox() {
   const revoked = await dropbox.disconnect();
   await store.deleteSetting(SYNC_KEY);
+  await store.deleteSetting(BANK_REV_KEY);
   phase = 'bereit';
   return revoked;
 }
