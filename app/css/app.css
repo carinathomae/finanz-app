@@ -1031,3 +1031,30 @@ select.chip option { color: #1C1830; background: #FFFFFF; }
 .report-part__title { margin: 0 0 2px; font-size: 13px; font-weight: 600; color: var(--text-2); }
 .report__text { margin: 0; padding: 14px 16px; border-radius: 18px; background: var(--bg); font-size: 15px; line-height: 1.45; }
 .report-note { margin: 0 4px; font-size: 13px; line-height: 1.45; color: var(--text-2); }
+
+/* Erinnerung an die CSV ab dem 5. des Monats */
+.upload-reminder {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--yellow);
+  color: var(--ink);
+  cursor: pointer;
+}
+.upload-reminder:focus-within { outline: 2px solid var(--purple); outline-offset: 2px; }
+.upload-reminder__text { display: grid; gap: 2px; font-size: 14px; line-height: 1.3; }
+.upload-reminder__text strong { font-size: 16px; }
+.upload-reminder__btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--purple);
+  color: #FFFFFF;
+  font-weight: 600;
+}

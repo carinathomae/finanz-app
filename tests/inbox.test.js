@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore, memoryBackend } from '../app/js/lib/store.js';
 import { createDropbox, AUTH_KEY } from '../app/js/lib/dropbox.js';
-import { checkStatement, inboxPath, uploadStatement } from '../app/js/lib/inbox.js';
+import { checkStatement, inboxPath, uploadStatement, uploadReminder } from '../app/js/lib/inbox.js';
 
 const file = (name, text = 'a;b') => Object.assign(new Blob([text]), { name });
 
@@ -49,4 +49,16 @@ test('Falsche Datei wird gar nicht erst gesendet, offline gibt eine klare Meldun
   await assert.rejects(uploadStatement(file('x.jpg'), { dropbox }), (e) => e.art === 'datei');
   assert.equal(calls, 0);
   await assert.rejects(uploadStatement(file('x.csv'), { dropbox }), (e) => e.art === 'offline');
+});
+
+test('Erinnerung ab dem 5., weg nach Upload in diesem Monat oder wenn bank.json den Vormonat abdeckt', () => {
+  assert.equal(uploadReminder('2027-01-04'), null);
+  assert.equal(uploadReminder('2027-01-05'), '2026-12');
+  assert.equal(uploadReminder('2027-01-20', '2026-12-20'), '2026-12');
+  assert.equal(uploadReminder('2027-01-20', '2027-01-06'), null);
+  assert.equal(uploadReminder('2027-01-20', '2027-01-02'), null);
+  assert.equal(uploadReminder('2027-02-05', '2027-01-06'), '2027-01');
+  assert.equal(uploadReminder('2027-01-20', null, '2026-12-31'), null);
+  assert.equal(uploadReminder('2027-01-20', null, '2026-12-18'), '2026-12');
+  assert.equal(uploadReminder('2027-03-05', null, '2027-02-28'), null);
 });

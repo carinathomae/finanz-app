@@ -1,5 +1,22 @@
 // Kontoauszug in den Dropbox-Ordner „Eingang“ legen. Gelesen wird er nur am PC, nie in der App.
 import { localDate } from './entry.js';
+import { addDays, monthOf, shiftMonth } from './dates.js';
+
+export const UPLOAD_KEY = 'letzterUpload';
+export const REMINDER_DAY = 5;
+
+/**
+ * Erinnerung an die CSV des Vormonats: ab dem 5. jedes Monats, bis in diesem Monat etwas hochgeladen wurde
+ * oder bank.json den ganzen Vormonat schon abdeckt. Gibt den fehlenden Monat (JJJJ-MM) zurück oder null.
+ */
+export function uploadReminder(today, letzterUpload = null, bankStand = null) {
+  if (Number(today.slice(8, 10)) < REMINDER_DAY) return null;
+  const month = monthOf(today);
+  if (letzterUpload && monthOf(letzterUpload) === month) return null;
+  const previous = shiftMonth(month, -1);
+  if (bankStand && bankStand >= addDays(`${month}-01`, -1)) return null;
+  return previous;
+}
 
 const MAX_BYTES = 10 * 1024 * 1024;
 

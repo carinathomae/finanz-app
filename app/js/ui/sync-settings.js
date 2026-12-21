@@ -1,7 +1,11 @@
 // Einstellungen > Dropbox: verbinden (Code einfügen), neu verbinden, trennen.
 import { el, toast } from './dom.js';
 import { syncText } from '../lib/sync.js';
-import { uploadStatement } from '../lib/inbox.js';
+import { uploadStatement, uploadReminder, UPLOAD_KEY } from '../lib/inbox.js';
+import { BANK_KEY } from '../lib/bank.js';
+import { localDate } from '../lib/entry.js';
+import { monthLabel } from '../lib/dates.js';
+import { store } from '../app-store.js';
 import { dropbox, syncNow, syncStatus, disconnectDropbox } from './sync.js';
 
 const actionRow = (label, hint, onclick) =>
@@ -12,14 +16,19 @@ const actionRow = (label, hint, onclick) =>
 let uploading = false;
 let uploadNote = null; // { text, fehler }
 
-async function sendStatement(file, rerender) {
-  if (!file || uploading) return;
+async function sendStatement(files, rerender) {
+  if (!files.length || uploading) return;
   uploading = true;
   uploadNote = null;
   rerender();
   try {
-    const name = await uploadStatement(file, { dropbox });
-    uploadNote = { text: `${name} ist hochgeladen und wird beim nächsten Abgleich verarbeitet.` };
+    const names = [];
+    for (const file of files) {
+      names.push(await uploadStatement(file, { dropbox }));
+      await store.setSetting(UPLOAD_KEY, localDate());
+    }
+    uploadNote = { text: `${names.join(', ')} ${names.length === 1 ? 'ist' : 'sind'} hochgeladen und ${names.length === 1 ? 'wird' : 'werden'} beim nächsten Abgleich verarbeitet.` };
+    toast('Hochgeladen');
   } catch (err) {
     if (!err.art) console.error(err);
     uploadNote = {
@@ -32,16 +41,33 @@ async function sendStatement(file, rerender) {
   rerender();
 }
 
+// Mehrere Dateien auf einmal, z. B. beide Banken
+const fileInput = (rerender) => el('input', {
+  class: 'visually-hidden', type: 'file', multiple: true, disabled: uploading,
+  accept: '.csv,.pdf,text/csv,text/comma-separated-values,application/pdf',
+  onchange: (ev) => sendStatement([...ev.target.files], rerender),
+});
+
 /** Ganze Zeile öffnet die Dateiauswahl (auf dem iPhone die Dateien-App). */
 function uploadRow(rerender) {
   return el('label', { class: 'list__row list__row--action upload-row' },
     el('span', {}, 'Kontoauszug hochladen'),
     el('span', { class: 'list__hint' }, uploading ? 'lädt …' : 'CSV oder PDF'),
-    el('input', {
-      class: 'visually-hidden', type: 'file', disabled: uploading,
-      accept: '.csv,.pdf,text/csv,text/comma-separated-values,application/pdf',
-      onchange: (ev) => sendStatement(ev.target.files[0], rerender),
-    }));
+    fileInput(rerender));
+}
+
+/** Banner für die Übersicht ab dem 5. des Monats, solange die CSV fehlt. Nur mit verbundener Dropbox. */
+export async function uploadBanner(rerender) {
+  if (await dropbox.status() !== 'verbunden') return null;
+  const [last, bank] = await Promise.all([store.getSetting(UPLOAD_KEY, null), store.getSetting(BANK_KEY, null)]);
+  const month = uploadReminder(localDate(), last, bank?.stand);
+  if (!month) return null;
+  return el('label', { class: 'card upload-reminder', role: 'status' },
+    el('span', { class: 'upload-reminder__text' },
+      el('strong', {}, `Kontoauszüge für ${monthLabel(month).split(' ')[0]}`),
+      el('span', {}, uploading ? 'lädt …' : 'Lade die CSV-Dateien deiner Banken hoch.')),
+    el('span', { class: 'upload-reminder__btn', 'aria-hidden': 'true' }, 'Hochladen'),
+    fileInput(rerender));
 }
 
 export async function dropboxCard(rerender) {
