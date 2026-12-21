@@ -40,6 +40,8 @@ export function validateEntry(e) {
   if (typeof e.kurs !== 'number' || !(e.kurs > 0)) errors.push('Kurs ist ungültig.');
   if (!Number.isInteger(e.betragEurCent) || e.betragEurCent < 0) errors.push('Euro-Betrag ist ungültig.');
   if (typeof e.notiz !== 'string') errors.push('Notiz ist ungültig.');
+  // Dateiname des Belegfotos im Dropbox-Ordner „Belege“, nur bei Ausgaben mit Foto
+  if (e.beleg !== undefined && (typeof e.beleg !== 'string' || !e.beleg)) errors.push('Beleg ist ungültig.');
   return errors;
 }
 
@@ -69,6 +71,7 @@ export function createEntry(input, { now = new Date(), id = crypto.randomUUID() 
     konto,
     notiz: (input.notiz ?? '').trim(),
     status: statusFor(konto),
+    ...(input.beleg !== undefined && { beleg: input.beleg }),
     erstellt: now.toISOString(),
     geaendert: now.toISOString(),
   };

@@ -1086,3 +1086,21 @@ select.chip option { color: #1C1830; background: #FFFFFF; }
   cursor: pointer;
 }
 .ustva-reminder__btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Belegfoto bei Business-Ausgaben: Kamera-Knopf neben Datum und Zahlungsart */
+.beleg-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  cursor: pointer;
+}
+.beleg-chip[hidden] { display: none; }
+.beleg-chip svg { width: 20px; height: 20px; flex: none; }
+.beleg-chip.has-beleg { background: var(--purple); color: #FFFFFF; }
+.beleg-chip.is-busy { opacity: 0.6; }
+.beleg-chip:has(input:focus-visible) { outline: 2px solid var(--purple); outline-offset: 2px; }
+/* Mit Beleg-Knopf wird es eng: Datum und Zahlungsart rücken etwas zusammen */
+.sheet__details:has(.beleg-chip:not([hidden])) .chip { padding: 0 10px; }

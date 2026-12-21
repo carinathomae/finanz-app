@@ -167,5 +167,6 @@ export function createStore(backend, { onChange = () => {}, now = () => new Date
     getFile: (key) => backend.get('files', key),
     setFile: (key, blob) => backend.put('files', key, blob),
     deleteFile: (key) => backend.delete('files', key),
+    allFiles: () => backend.getAll('files'),
   };
 }

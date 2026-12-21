@@ -24,6 +24,7 @@ const PRECACHE = [
   'js/main.js',
   'js/lib/aggregate.js',
   'js/lib/bank.js',
+  'js/lib/beleg.js',
   'js/lib/budget.js',
   'js/lib/categories.js',
   'js/lib/dates.js',

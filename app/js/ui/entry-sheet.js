@@ -8,6 +8,8 @@ import { KONTEN, zahlart, createEntry, updateEntry, localDate } from '../lib/ent
 import { pressKey, bufferToCents, centsToBuffer, displayBuffer } from '../lib/keypad.js';
 import { CURRENCIES, isCurrency, resolveRate, toEurCents } from '../lib/fx.js';
 import { formatCents } from '../lib/money.js';
+import { belegName, queueBeleg, pendingBeleg } from '../lib/beleg.js';
+import { syncNow } from './sync.js';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'back'];
 const BACK_ICON = ['M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z', 'M18 9l-6 6M12 9l6 6'];
@@ -18,6 +20,27 @@ const MORE_ICON = ['M5 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0
   'M15 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z'];
 const CHECK_ICON = ['M5 12.5l4.5 4.5L19 7.5'];
 const CHEVRON_ICON = ['M7 10l5 5 5-5'];
+const CAMERA_ICON = ['M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z',
+  'M12 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z'];
+const MAX_SIDE = 2000; // Belegfoto: lange Seite in Pixeln, reicht zum Lesen und spart Platz
+
+/** Foto verkleinern und als JPEG speichern. Klappt das nicht, bleibt die Originaldatei. */
+async function shrinkPhoto(file) {
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+    if (blob) return { blob, ext: 'jpg' };
+  } catch { /* Original nehmen */ }
+  const ext = (file.name.match(/\.([a-z0-9]{2,5})$/i)?.[1] ?? 'jpg').toLowerCase();
+  return { blob: file, ext };
+}
+
 const formatRate = (kurs) => kurs.toLocaleString('de-DE', { maximumSignificantDigits: 4 });
 
 export const entriesChanged = () => window.dispatchEvent(new CustomEvent('entries-changed'));
@@ -46,6 +69,10 @@ export async function openEntrySheet(entry = null, bankStatus = null) {
     kursVorlaeufig: entry?.kursVorlaeufig ?? false,
     kursStatus: 'ok', // ok, laden oder fehler
     kursFehler: '',
+    // Belegfoto bei Business-Ausgaben: neu aufgenommen (noch nicht gespeichert) oder schon vorhanden
+    foto: null, // { blob, ext }
+    beleg: entry?.beleg ?? null,
+    belegWartet: editing && Boolean(await pendingBeleg(store, entry.id)),
   };
   if (!isCurrency(state.waehrung)) state.waehrung = 'EUR';
   let rateCache = await store.getSetting('kurse', {});
@@ -134,6 +161,7 @@ export async function openEntrySheet(entry = null, bankStatus = null) {
     renderFx();
     renderGrid();
     renderMore();
+    renderBeleg();
     saveBtn.disabled = bufferToCents(state.buffer) === 0 || !state.kategorie || state.kursStatus === 'fehler';
   }
 
@@ -234,6 +262,33 @@ export async function openEntrySheet(entry = null, bankStatus = null) {
     class: 'chip', 'aria-label': 'Zahlungsart',
     onchange: (ev) => { state.konto = ev.target.value; },
   }, Object.entries(KONTEN).map(([id, name]) => el('option', { value: id, selected: id === state.konto }, name)));
+  // Belegfoto: erscheint nur bei Business. Auf dem iPhone öffnet sich direkt die Kamera.
+  const belegLabel = el('span', {});
+  const belegInput = el('input', {
+    class: 'visually-hidden', type: 'file', accept: 'image/*', capture: 'environment',
+    onchange: async (ev) => {
+      const file = ev.target.files?.[0];
+      ev.target.value = '';
+      if (!file) return;
+      belegChip.classList.add('is-busy');
+      state.foto = await shrinkPhoto(file);
+      belegChip.classList.remove('is-busy');
+      update();
+    },
+  });
+  const belegChip = el('label', { class: 'chip beleg-chip' }, icon(CAMERA_ICON), belegLabel, belegInput);
+
+  function renderBeleg() {
+    const show = state.kategorie === 'business' || Boolean(state.foto) || Boolean(state.beleg);
+    belegChip.hidden = !show;
+    const has = Boolean(state.foto || state.beleg);
+    belegChip.classList.toggle('has-beleg', has);
+    belegLabel.textContent = has ? 'Beleg ✓' : 'Beleg';
+    belegInput.setAttribute('aria-label', state.foto ? 'Beleg fotografiert, neues Foto aufnehmen'
+      : state.beleg ? (state.belegWartet ? 'Beleg wartet auf Upload, neues Foto aufnehmen' : 'Beleg liegt in der Dropbox, neues Foto aufnehmen')
+        : 'Beleg fotografieren');
+  }
+
   const notizInput = el('input', {
     class: 'field', type: 'text', 'aria-label': 'Notiz', placeholder: 'Notiz, z. B. Rewe', value: state.notiz,
     autocomplete: 'off', enterkeyhint: 'done', maxlength: '120',
@@ -285,7 +340,7 @@ export async function openEntrySheet(entry = null, bankStatus = null) {
           el('p', { class: 'sheet__amount' }, amountValue, currencyPicker),
           fxLine),
         catGrid,
-        el('div', { class: 'sheet__details' }, dateInput, kontoSelect),
+        el('div', { class: 'sheet__details' }, dateInput, kontoSelect, belegChip),
         el('div', { class: 'sheet__note' }, notizInput, hint),
         keypad,
         el('div', { class: 'sheet__actions' }, deleteBtn, saveBtn),
@@ -313,15 +368,21 @@ export async function openEntrySheet(entry = null, bankStatus = null) {
       kursVorlaeufig: state.kursVorlaeufig,
     };
     try {
-      const saved = editing ? updateEntry(entry, input) : createEntry(input);
+      let saved = editing ? updateEntry(entry, input) : createEntry(input);
+      // Neues Foto: Name aus Datum, Notiz und Betrag, dann in die Warteschlange zum Hochladen
+      if (state.foto) saved = updateEntry(saved, { beleg: belegName(saved, state.foto.ext) });
       await store.saveEntry(saved);
+      if (state.foto) {
+        await queueBeleg(store, saved, state.foto.blob);
+        syncNow();
+      }
       // Nur neue Ausgaben merken sich Zahlungsart und Währung (z. B. auf Reisen Bar und Baht)
       if (!editing) {
         await store.setSetting('letztesKonto', state.konto);
         await store.setSetting('letzteWaehrung', state.waehrung);
       }
       close();
-      toast(editing ? 'Geändert' : 'Gespeichert');
+      toast(state.foto ? 'Gespeichert, Beleg wird hochgeladen' : editing ? 'Geändert' : 'Gespeichert');
       entriesChanged();
     } catch (err) {
       toast(err.message);

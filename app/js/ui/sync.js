@@ -3,6 +3,7 @@ import { store } from '../app-store.js';
 import { createDropbox } from '../lib/dropbox.js';
 import { syncOnce, SYNC_KEY } from '../lib/sync.js';
 import { syncBank, BANK_REV_KEY } from '../lib/bank.js';
+import { uploadBelege } from '../lib/beleg.js';
 
 const AFTER_CHANGE_MS = 1500; // mehrere Änderungen kurz hintereinander gemeinsam hochladen
 const RETRY_MS = 60_000;
@@ -38,6 +39,8 @@ async function run() {
     if (geaendert) window.dispatchEvent(new CustomEvent('entries-changed'));
     // Erst die eigene Sicherung, dann die Bankdaten: eine kaputte bank.json hält die Sicherung nie auf
     if (await syncBank({ store, dropbox })) window.dispatchEvent(new CustomEvent('entries-changed'));
+    // Belegfotos zuletzt: sie sind groß und sollen die Sicherung nicht aufhalten
+    if (await uploadBelege({ store, dropbox })) window.dispatchEvent(new CustomEvent('entries-changed'));
     announce('bereit');
   } catch (err) {
     if (err.art === 'getrennt' || err.art === 'neu-verbinden') {
