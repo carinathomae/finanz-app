@@ -1,29 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- App-Icon „Finanzen“: Donut wie auf der Übersicht, in den Markenfarben.
+  <!-- App-Icon „Finanzen“: Donut wie auf der Übersicht, Gelb und Lila auf Cremeweiß wie die App.
        Volle Fläche ohne Transparenz (iOS rundet die Ecken selbst).
        Alles Wichtige liegt im inneren Kreis mit 80 % Durchmesser (maskable). -->
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#6B59CF"/>
-      <stop offset="1" stop-color="#3A2C86"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.3" cy="0.22" r="0.75">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
+    <radialGradient id="glow" cx="0.3" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.9"/>
       <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="#FDF9EE"/>
   <rect width="512" height="512" fill="url(#glow)"/>
 
-  <!-- Ring: r 140, Breite 60, Umfang 879,6. Lücken 16, gerade Enden, Start oben -->
+  <!-- Ring: r 140, Breite 60, Umfang 879,6. Lücken 16 in Cremeweiß, gerade Enden, Start oben -->
   <g transform="rotate(-90 256 256)" fill="none" stroke-width="60" stroke-linecap="butt">
-    <circle cx="256" cy="256" r="140" stroke="#FBF7EE" stroke-dasharray="395.8 483.8" stroke-dashoffset="-8"/>
-    <circle cx="256" cy="256" r="140" stroke="#FFCE08" stroke-dasharray="263.9 615.7" stroke-dashoffset="-419.8"/>
-    <circle cx="256" cy="256" r="140" stroke="#B2A1E7" stroke-dasharray="171.9 707.7" stroke-dashoffset="-699.7"/>
+    <circle cx="256" cy="256" r="140" stroke="#6B4DD1" stroke-dasharray="395.8 483.8" stroke-dashoffset="-8"/>
+    <circle cx="256" cy="256" r="140" stroke="#FFD43B" stroke-dasharray="263.9 615.7" stroke-dashoffset="-419.8"/>
+    <circle cx="256" cy="256" r="140" stroke="#E1C3FE" stroke-dasharray="171.9 707.7" stroke-dashoffset="-699.7"/>
   </g>
 
   <!-- Euro-Zeichen als Pfad, damit es nicht von einer Schrift abhängt -->
-  <g fill="none" stroke="#FBF7EE" stroke-width="17" stroke-linecap="round">
+  <g fill="none" stroke="#1C1830" stroke-width="17" stroke-linecap="round">
     <path d="M292 218a52 52 0 1 0 0 76"/>
     <path d="M188 242h76M188 270h66"/>
   </g>
