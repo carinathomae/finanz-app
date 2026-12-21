@@ -39,6 +39,7 @@ const PRECACHE = [
   'js/lib/store.js',
   'js/lib/suggest.js',
   'js/lib/sync.js',
+  'js/lib/ustva.js',
   'js/ui/bank-sheet.js',
   'js/ui/bank-view.js',
   'js/ui/budget-settings.js',
@@ -56,6 +57,7 @@ const PRECACHE = [
   'js/ui/fx-sync.js',
   'js/ui/fixed.js',
   'js/ui/views.js',
+  'js/ui/ustva.js',
 ];
 
 self.addEventListener('install', (event) => {

@@ -7,7 +7,7 @@ import { CATEGORIES } from './categories.js';
 const STORES = ['entries', 'settings', 'files'];
 
 // Diese Einstellungen wandern mit in die Dropbox-Sicherung. Ihre Änderungszeit steht unter „zeit:<name>“.
-export const SYNC_SETTINGS = ['budgets', 'sichtbareKategorien', 'anzeigeWaehrung', 'fixkostenBestaetigt'];
+export const SYNC_SETTINGS = ['budgets', 'sichtbareKategorien', 'anzeigeWaehrung', 'fixkostenBestaetigt', 'ustvaErledigt'];
 // Geänderte Kategorien von Bankbuchungen: { [bankId]: { kategorie, geaendert } }
 const CORRECTIONS_KEY = 'korrekturen';
 const timeKey = (key) => `zeit:${key}`;

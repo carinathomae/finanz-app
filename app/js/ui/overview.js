@@ -17,6 +17,7 @@ import { entryRow } from './list.js';
 import { viewEntries } from './bank-view.js';
 import { fixedCard } from './fixed.js';
 import { uploadBanner } from './sync-settings.js';
+import { ustvaBanner } from './ustva.js';
 
 const PREV = ['M15 5l-7 7 7 7'];
 const NEXT = ['M9 5l7 7-7 7'];
@@ -166,7 +167,8 @@ export async function renderOverview(root) {
   // Fixkosten nur als Verweis mit Monatssumme, nie in den Zahlen oben (nur im laufenden Monat)
   const fixed = s.isCurrent ? await fixedCard() : null;
   const reminder = s.isCurrent ? await uploadBanner(rerender) : null;
-  const stack = el('div', { class: 'stack' }, nav, reminder, hero, kpis, hints, days, body, fixed);
+  const steuer = s.isCurrent ? await ustvaBanner(rerender) : null;
+  const stack = el('div', { class: 'stack' }, nav, steuer, reminder, hero, kpis, hints, days, body, fixed);
 
   // Wischen nach links/rechts blättert ebenfalls (auf dem iPhone)
   let start = null;

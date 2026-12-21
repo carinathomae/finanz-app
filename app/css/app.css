@@ -1058,3 +1058,31 @@ select.chip option { color: #1C1830; background: #FFFFFF; }
   color: #FFFFFF;
   font-weight: 600;
 }
+
+/* Erinnerung an die Umsatzsteuer-Voranmeldung: bleibt, bis „Erledigt“ getippt wird */
+.ustva-reminder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--lavender);
+  color: var(--ink);
+}
+.ustva-reminder.is-over { box-shadow: inset 0 0 0 2px var(--bad); }
+.ustva-reminder__text { display: grid; gap: 2px; font-size: 14px; line-height: 1.3; }
+.ustva-reminder__text strong { font-size: 16px; }
+.ustva-reminder.is-over .ustva-reminder__text span { color: var(--bad); font-weight: 600; }
+.ustva-reminder__btn {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--purple);
+  color: #FFFFFF;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ustva-reminder__btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
